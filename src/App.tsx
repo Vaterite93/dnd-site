@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react'
+import { DiceTray } from './components/DiceTray'
+import { Icon, type IconName } from './components/Icon'
+import { useRoute } from './lib/router'
+import { get, setMe, useStore, visible } from './lib/store'
+import { Battles } from './pages/Battles'
+import { Characters } from './pages/Characters'
+import { Home } from './pages/Home'
+import { Maps } from './pages/Maps'
+import { Notes } from './pages/Notes'
+import { SettingsPage } from './pages/Settings'
+
+const NAV: { page: string; also: string; label: string; icon: IconName }[] = [
+  { page: 'home', also: 'home', label: 'Home', icon: 'home' },
+  { page: 'notes', also: 'note', label: 'Notes', icon: 'book' },
+  { page: 'maps', also: 'map', label: 'Maps', icon: 'map' },
+  { page: 'characters', also: 'character', label: 'Characters', icon: 'people' },
+  { page: 'battles', also: 'battle', label: 'Battle', icon: 'swords' },
+]
+
+export function App() {
+  const { me, persistent, error } = useStore()
+  const { page, id } = useRoute()
+  const [dice, setDice] = useState(false)
+  const name = get('campaign', 'main')?.name ?? 'Campaign'
+  useEffect(() => { document.title = name }, [name])
+  useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page, id])
+
+  const view = {
+    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
+    characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" />, battle: <Battles id={id} />, campaign: <SettingsPage />,
+  }[page] ?? <Home />
+  return (
+    <div className={`app ${dice ? 'with-dice' : ''}`}>
+      <nav className="nav" aria-label="Main">
+        <a className="brand" href="#home">{name}</a>
+        <ul>
+          {NAV.map((n) => (
+            <li key={n.page}>
+              <a href={`#${n.page}`} aria-current={page === n.page || page === n.also ? 'page' : undefined}><Icon name={n.icon} size={22} /><span>{n.label}</span></a>
+            </li>
+          ))}
+          <li><button type="button" aria-expanded={dice} onClick={() => setDice(!dice)}><Icon name="die" size={22} /><span>Dice</span></button></li>
+        </ul>
+        <div className="nav-foot">
+          {me.role === 'dm' && <a href="#campaign" aria-current={page === 'campaign' ? 'page' : undefined}><Icon name="gear" size={20} /><span>Settings</span></a>}
+          <label htmlFor="view-as">Viewing as</label>
+          <select id="view-as" value={me.id} onChange={(e) => setMe(e.target.value)}>
+            {visible('users').sort((a, b) => a.role.localeCompare(b.role)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </div>
+      </nav>
+      <main>
+        {error && <p className="banner error" role="alert">{error}</p>}
+        {!persistent && <p className="banner">This browser isn't saving data here, so changes are lost when you close the page.</p>}
+        {view}
+      </main>
+      <DiceTray open={dice} setOpen={setDice} />
+    </div>
+  )
+}
