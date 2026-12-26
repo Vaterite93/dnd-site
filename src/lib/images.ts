@@ -5,7 +5,7 @@ import { newId } from './rules'
 import { backend } from './store'
 
 const BUILT_IN: Record<string, string> = { 'builtin:coast': coast, 'builtin:crypt': crypt }
-const MAX_SIDE = 6000
+const MAX_SIDE = 5000
 const urls = new Map<string, Promise<string>>()
 
 function load(id: string): Promise<string> {
@@ -51,7 +51,7 @@ export async function saveImage(file: Blob, maxSide = MAX_SIDE): Promise<Upload>
   const width = Math.round(bitmap.width * scale)
   const height = Math.round(bitmap.height * scale)
   let blob = file
-  if (scale < 1 || file.size > 3_000_000) {
+  if (scale < 1 || file.size > 1_500_000) {
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -59,7 +59,12 @@ export async function saveImage(file: Blob, maxSide = MAX_SIDE): Promise<Upload>
     if (!ctx) throw new Error('This picture is too large for your browser to shrink. Try a smaller copy.')
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(bitmap, 0, 0, width, height)
-    const small = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.86))
+    // The free database plan holds 1 GB in all, so aim for a few megabytes a map.
+    let small: Blob | null = null
+    for (const quality of [0.85, 0.7, 0.5]) {
+      small = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', quality))
+      if (small && small.size < 4_000_000) break
+    }
     if (!small) throw new Error('This picture is too large for your browser to shrink. Try a smaller copy.')
     blob = small
   }

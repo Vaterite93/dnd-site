@@ -6,5 +6,6 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },
-  test: { include: ['tests/**/*.test.ts'] },
+  // The rules tests need the Firestore emulator: npm run test:rules
+  test: { include: [process.env.RULES ? 'tests/rules/*.test.ts' : 'tests/*.test.ts'] },
 })

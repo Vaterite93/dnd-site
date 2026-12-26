@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DiceTray } from './components/DiceTray'
+import { openSample } from './Gate'
 import { Icon, type IconName } from './components/Icon'
 import { useRoute } from './lib/router'
 import { get, setMe, useStore, visible } from './lib/store'
@@ -19,7 +20,8 @@ const NAV: { page: string; also: string; label: string; icon: IconName }[] = [
 ]
 
 export function App() {
-  const { me, persistent, error } = useStore()
+  const { me, persistent, error, cloud, account } = useStore()
+  const isDm = !cloud || account?.role === 'dm'
   const { page, id } = useRoute()
   const [dice, setDice] = useState(false)
   const name = get('campaign', 'main')?.name ?? 'Campaign'
@@ -44,10 +46,12 @@ export function App() {
         </ul>
         <div className="nav-foot">
           {me.role === 'dm' && <a href="#campaign" aria-current={page === 'campaign' ? 'page' : undefined}><Icon name="gear" size={20} /><span>Settings</span></a>}
-          <label htmlFor="view-as">Viewing as</label>
-          <select id="view-as" value={me.id} onChange={(e) => setMe(e.target.value)}>
+          {isDm && <label htmlFor="view-as">Viewing as</label>}
+          {isDm ? <select id="view-as" value={me.id} onChange={(e) => setMe(e.target.value)}>
             {visible('users').sort((a, b) => a.role.localeCompare(b.role)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
+          </select> : <span className="signed-in">{me.name}</span>}
+          {cloud && <button type="button" className="sign-out" onClick={() => import('./lib/firebase').then((f) => f.leave())}>Sign out</button>}
+          {!cloud && !import.meta.env.VITE_SAMPLE_ONLY && <button type="button" className="sign-out" onClick={() => openSample(false)}>Leave sample</button>}
         </div>
       </nav>
       <main>

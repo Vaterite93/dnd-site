@@ -92,7 +92,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
       </ol>
       <div className="form">
         {me.role === 'dm' && !replace && (
-          <Field label="Played by" wide>{(f) => <select id={f} value={owner} onChange={(e) => setOwner(e.target.value)}>{players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="dm">DM</option></select>}</Field>
+          <Field label="Played by" wide>{(f) => <select id={f} value={owner} onChange={(e) => setOwner(e.target.value)}>{players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value={me.id}>{me.name} (you)</option></select>}</Field>
         )}
         {replaceable.length > 0 && (
           <Field label="Add as" wide>{(f) => <select id={f} value={replace} onChange={(e) => setReplace(e.target.value)}><option value="">A new character</option>{replaceable.map((c) => <option key={c.id} value={c.id}>Replace {c.name}</option>)}</select>}</Field>

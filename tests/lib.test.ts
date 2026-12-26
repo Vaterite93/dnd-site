@@ -103,8 +103,9 @@ describe('D&D Beyond PDF', () => {
       Acrobatics: '+2', 'Stealth ': '+8', StealthProf: 'E', Arcana: '+7', ArcanaProf: 'P', AC: '18', MaxHP: '44', CurrentHP: '--', Init: '+4', Total: '3d10+2d6',
       'Wpn Name': 'Longsword', 'Wpn1 AtkBonus': '+6', 'Wpn1 Damage': '1d8+3 Slashing', 'Wpn Name 2': 'Burning Hands', 'Wpn2 AtkBonus ': 'DEX 14', 'Wpn2 Damage ': '3d6 Fire',
       'Eq Name0': 'Rope', 'Eq Qty0': '2', 'Eq Weight0': '10 lb.', spellCastingAbility0: 'INT', spellAtkBonus0: '+7',
-      spellHeader0: '=== CANTRIPS ===', spellName0: 'Light', spellHeader1: '=== 1st LEVEL ===', spellSlotHeader1: '3 Slots OOO', spellName1: 'Shield', spellPrepared1: 'P',
-      FeaturesTraits1: '=== FIGHTER FEATURES ===\n\n* Second Wind • PHB 72\nRegain hit points.\n\n* Action Surge • PHB 72\nTake another action.',
+      spellHeader0: '=== CANTRIPS ===', spellName0: 'Light', spellHeader1: '=== 1st LEVEL ===', spellSlotHeader1: '3 Slots OOO', spellName1: 'Shield', spellPrepared1: 'O', Speed: '30 ft. (Walking)', ProficienciesLang: '=== TOOLS ===\nLute',
+      FeaturesTraits1: '=== FIGHTER FEATURES ===\n\n* Second Wind • PHB 72\nRegain hit points.\n\n* Action Surge • PHB 72\nTake another',
+      FeaturesTraits2: 'action.',
     })
     const fields = await readFields(await getDocument({ data }).promise as never)
     const { character: c, missing } = characterFromFields(fields, 'p1')
@@ -117,6 +118,8 @@ describe('D&D Beyond PDF', () => {
     expect(c.slots[0].max).toBe(3)
     expect(c.items[0]).toMatchObject({ name: 'Rope', qty: 2 })
     expect(c.features.map((f) => f.name)).toEqual(['Second Wind', 'Action Surge'])
+    expect(c.features[1].text).toBe('Take another action.')
+    expect([c.speed, c.proficiencies]).toEqual(['30 ft.', 'Tools:\nLute'])
     expect(missing).toEqual(['Some skill bonuses'])
   })
   it('explains when the PDF is something else', () => {

@@ -13,23 +13,36 @@ A website for running a D&D campaign: session notes, world maps with markers, ch
 - **Battle maps:** grid, tokens, turn order, conditions, distance measuring and fog. A size such as `30x20` in the file name sets the grid.
 - **Dice:** a shared roll log, advantage and disadvantage, criticals, and hidden DM rolls.
 
-## Current limits
+## Accounts and data
 
-Data is saved in one browser only. "Viewing as" switches between preview profiles and is not a login: anyone using that browser can read everything. Firebase will add real logins and shared data.
+Sign-in and shared data use Firebase (Authentication and Firestore, on the free plan). The first person to sign in on a new site becomes the DM. Players join with the invite link under Settings.
+
+- `firestore.rules` decides who can read and write what. The database refuses to send DM-only content to players. After changing the file, publish it in the Firebase console under Firestore Database > Rules.
+- The Firebase config in `src/lib/firebase.ts` is public by design. It is not a password.
+- Pictures are shrunk to about 4 MB and stored in Firestore in pieces, because Cloud Storage needs a paid plan. The free plan holds 1 GB in all.
+- Tokens that are shared but covered by fog are hidden on the page only. Keep a token DM only until players should know about it.
+- "Look around a sample campaign" works without an account and saves in that browser only.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev      # local site
-npm test         # tests
-npm run build    # type check and build into dist/
+npm run dev         # local site
+npm test            # tests
+npm run test:rules  # database rules; needs the Firestore emulator on port 8080
+npm run build       # type check and build into dist/
 ```
+
+`VITE_EMULATOR=1` points the site at local Firebase emulators, and `VITE_SAMPLE_ONLY=1` builds a preview without accounts.
+
+## Publishing
+
+Every push to `main` runs the tests and publishes to GitHub Pages. This needs Settings > Pages > Source set to "GitHub Actions" once, and the site's address added in Firebase under Authentication > Settings > Authorized domains.
 
 ## How it is put together
 
-- `src/lib/store.ts` holds all data. Storage sits behind its `Backend` interface.
-- `src/lib/access.ts` decides who can see and edit what. Database rules must enforce the same thing.
+- `src/lib/store.ts` holds all data. Storage sits behind the `Backend` interface: this browser for the sample, Firestore for the real campaign.
+- `src/lib/access.ts` decides who can see and edit what. `firestore.rules` enforces the same thing in the database.
 - DM-only details are separate `secrets` documents, so a database can withhold them entirely.
 - `src/lib/seed.ts` is the sample campaign.
 

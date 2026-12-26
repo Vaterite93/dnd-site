@@ -125,7 +125,7 @@ export function characterFromFields(fields: Field[], ownerId: string): ImportRes
   c.maxHp = need(num('MaxHP', 'Max HP'), 'Hit point maximum', 8)
   c.hp = Math.max(0, Math.min(c.maxHp, num('CurrentHP') ?? c.maxHp))
   c.tempHp = Math.max(0, num('TempHP') ?? 0)
-  c.speed = text('Speed') || c.speed
+  c.speed = text('Speed').replace(/\s*\(walking\)/i, '') || c.speed
   c.initMisc = (num('Init', 'Initiative') ?? mod(c.abilities.dex)) - mod(c.abilities.dex)
   c.hitDice = text('Total').match(/\d+\s*d\s*\d+(?:\s*\+\s*\d+\s*d\s*\d+)*/i)?.[0] ?? `${c.level}d8`
   c.coins = { cp: num('CP') ?? 0, sp: num('SP') ?? 0, ep: num('EP') ?? 0, gp: num('GP') ?? 0, pp: num('PP') ?? 0 }
@@ -158,12 +158,14 @@ export function characterFromFields(fields: Field[], ownerId: string): ImportRes
   if (!c.items.length) missing.push('Equipment')
 
   const numbered = (prefix: string) =>
-    [...map.keys()].filter((k) => new RegExp(`^${prefix}\\d+$`).test(k)).sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length))).map((k) => map.get(k)!).join('\n')
+    [...map.keys()].filter((k) => new RegExp(`^${prefix}\\d+$`).test(k)).sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length))).map((k) => map.get(k)!)
+      // Boxes break in the middle of sentences, so only a new entry starts a new line.
+      .reduce((all, part) => all + (!all ? '' : /^(\*|===|\|)/.test(part) ? '\n\n' : ' ') + part, '')
   c.features = splitFeatures(numbered('featurestraits'))
   if (!c.features.length) missing.push('Features and traits')
   const actions = numbered('actions')
-  if (actions) c.features.push({ id: newId(), name: 'Actions', text: actions })
-  c.proficiencies = text('ProficienciesLang')
+  if (actions) c.features.push({ id: newId(), name: 'Actions', text: tidyHeadings(actions) })
+  c.proficiencies = tidyHeadings(text('ProficienciesLang'))
 
   c.story = (
     [
@@ -171,7 +173,7 @@ export function characterFromFields(fields: Field[], ownerId: string): ImportRes
       ['Appearance', text('Appearance')], ['Backstory', text('Backstory')], ['Allies', text('AlliesOrganizations')],
       ['Notes', numbered('additionalnotes')],
     ] as const
-  ).filter(([, v]) => v).map(([k, v]) => `### ${k}\n${v}`).join('\n\n')
+  ).filter(([, v]) => v).map(([k, v]) => `### ${k}\n${tidyHeadings(v)}`).join('\n\n')
   return { character: c, missing }
 }
 
@@ -192,7 +194,8 @@ function readSpells(fields: Field[], text: (...n: string[]) => string, c: Charac
     const n = f.key.slice('spellname'.length)
     c.spells.push({
       id: newId(), name: f.value.replace(/\s*\[R\]$/i, ' (ritual)'), level,
-      prepared: level === 0 || /[px•✓]/i.test(text(`spellPrepared${n}`)),
+      // The export lists only spells that are ready to cast, each with an empty circle ("O") to tick.
+      prepared: level === 0 || Boolean(text(`spellPrepared${n}`)),
       notes: [text(`spellCastingTime${n}`), text(`spellRange${n}`), text(`spellSaveHit${n}`), text(`spellDuration${n}`)].filter((v) => v && v !== '--').join(', '),
     })
   }
@@ -204,6 +207,10 @@ function readSpells(fields: Field[], text: (...n: string[]) => string, c: Charac
     if (lvl && max) c.slots[lvl - 1] = { max, used: 0 }
   }
 }
+
+/** "=== TOOLS ===" becomes "Tools:". */
+const tidyHeadings = (s: string) =>
+  s.replace(/^[ \t]*===\s*(.+?)\s*===[ \t]*$/gm, (_, h: string) => `${h[0].toUpperCase()}${h.slice(1).toLowerCase()}:`)
 
 function splitFeatures(src: string) {
   return src

@@ -1,29 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { canEdit, canSee } from './access'
+import { NAMES, type Backend, type Change } from './backend'
 import { seed } from './seed'
 import type { CollectionName, Collections, User } from './types'
 
-const NAMES: CollectionName[] = ['campaign', 'users', 'notes', 'secrets', 'maps', 'markers', 'battles', 'tokens', 'characters', 'rolls']
 const MAX_ROLLS = 200
-
-export interface Change {
-  c: CollectionName
-  id: string
-  /** null means deleted. */
-  doc: Collections[CollectionName] | null
-}
-
-/** Where data lives. Swap this for a hosted database to share it between devices. */
-export interface Backend {
-  load(): Promise<Change[] | null>
-  /** `announce` tells other open windows about the change. */
-  write(changes: Change[], announce?: boolean): Promise<void>
-  putImage(id: string, blob: Blob): Promise<void>
-  getImage(id: string): Promise<Blob | null>
-  listImages(): Promise<string[]>
-  /** Calls back when another window changes something. */
-  onRemote(cb: (changes: Change[]) => void): void
-}
 
 class BrowserBackend implements Backend {
   private db: IDBDatabase | null = null
@@ -89,6 +70,10 @@ class BrowserBackend implements Backend {
     if (!this.db) return [...this.images.keys()]
     return (await this.request('images', 'readonly', (s) => s.getAllKeys())) as string[]
   }
+  async deleteImage(id: string) {
+    if (this.db) await this.request('images', 'readwrite', (s) => s.delete(id))
+    else this.images.delete(id)
+  }
   onRemote(cb: (changes: Change[]) => void) {
     this.channel?.addEventListener('message', (e) => cb(e.data as Change[]))
   }
@@ -97,9 +82,9 @@ class BrowserBackend implements Backend {
 type Data = { [C in CollectionName]: Map<string, Collections[C]> }
 const emptyData = () => Object.fromEntries(NAMES.map((n) => [n, new Map()])) as unknown as Data
 
-const state = { data: emptyData(), version: 0, persistent: true, error: '', userId: 'dm' }
+const state = { data: emptyData(), version: 0, persistent: true, error: '', userId: 'dm', cloud: false, accountId: 'dm' }
 const listeners = new Set<() => void>()
-export const backend: Backend = new BrowserBackend()
+export let backend: Backend = new BrowserBackend()
 
 function emit() {
   state.version++
@@ -119,7 +104,9 @@ function commit(changes: Change[], announce = true) {
   if (!changes.length) return
   apply(changes)
   backend.write(changes, announce).catch(() => {
-    state.error = "Your last change couldn't be saved in this browser. Download a backup before you close the page."
+    state.error = state.cloud
+      ? "Your last change wasn't saved. Check your connection, then reload the page."
+      : "Your last change couldn't be saved in this browser. Download a backup before you close the page."
     emit()
   })
 }
@@ -131,6 +118,21 @@ function remember(key: string, value?: string): string | null {
   } catch {
     return value ?? null
   }
+}
+
+/** Opens the shared database for a signed-in member. */
+export async function startCloud(cloud: Backend & { uid: string }) {
+  backend = cloud
+  state.cloud = true
+  state.data = emptyData()
+  // Listen first, so nothing that changes while loading is missed.
+  backend.onRemote(apply)
+  apply((await backend.load()) ?? [])
+  state.userId = state.accountId = cloud.uid
+  // The DM can look at the site the way a player sees it.
+  const id = remember('dnd-user')
+  if (state.data.users.get(cloud.uid)?.role === 'dm' && id && state.data.users.has(id)) state.userId = id
+  emit()
 }
 
 export async function start() {
@@ -166,7 +168,8 @@ export function editable<C extends CollectionName>(c: C, doc: Collections[C]): b
 
 export function put<C extends CollectionName>(c: C, doc: Collections[C]) {
   const changes: Change[] = [{ c, id: doc.id, doc: { ...doc, updated: Date.now() } }]
-  if (c === 'rolls') {
+  // In the shared database only the DM may delete old rolls.
+  if (c === 'rolls' && me().role === 'dm') {
     const old = [...state.data.rolls.values()].sort((a, b) => b.updated - a.updated).slice(MAX_ROLLS - 1)
     changes.push(...old.map((r) => ({ c, id: r.id, doc: null })))
   }
@@ -175,12 +178,15 @@ export function put<C extends CollectionName>(c: C, doc: Collections[C]) {
 
 export function update<C extends CollectionName>(c: C, id: string, patch: Partial<Collections[C]>) {
   const current = get(c, id)
-  if (current) put(c, { ...current, ...patch })
+  if (!current) return
+  const full = { ...patch, updated: Date.now() }
+  commit([{ c, id, doc: { ...current, ...full }, patch: full }])
+  if ('image' in patch || 'portrait' in patch) dropUnused(picturesOf(current))
 }
 
 /** Saves DM-only details about another document, creating them when needed. */
 export function putSecret(id: string, patch: { body?: string; hp?: number; maxHp?: number }) {
-  put('secrets', { visibility: 'dm', by: 'dm', updated: 0, ...get('secrets', id), ...patch, id })
+  put('secrets', { visibility: 'dm', by: me().id, updated: 0, ...get('secrets', id), ...patch, id })
 }
 
 /** Deletes a document together with anything that only exists because of it. */
@@ -192,7 +198,20 @@ export function remove(c: CollectionName, id: string) {
   if (c === 'maps') drop('markers', [...state.data.markers.values()].filter((m) => m.mapId === id).map((m) => m.id))
   if (c === 'battles') drop('tokens', [...state.data.tokens.values()].filter((t) => t.battleId === id).map((t) => t.id))
   if (c === 'characters') drop('tokens', [...state.data.tokens.values()].filter((t) => t.characterId === id).map((t) => t.id))
-  commit(gone.filter((g) => state.data[g.c].has(g.id)))
+  const real = gone.filter((g) => state.data[g.c].has(g.id))
+  const pictures = new Set(real.flatMap((g) => picturesOf(get(g.c, g.id))))
+  commit(real)
+  dropUnused(pictures)
+}
+
+const picturesOf = (doc: object | undefined) =>
+  ['image', 'portrait'].map((k) => (doc as Record<string, string> | undefined)?.[k]).filter((v): v is string => Boolean(v?.startsWith('img-')))
+
+/** Deletes stored pictures that no document shows any more. */
+export function dropUnused(ids: Iterable<string>) {
+  const used = new Set(NAMES.flatMap((c) => [...state.data[c].values()].flatMap(picturesOf)))
+  // A leftover picture only wastes space, so a failure here needs no message.
+  for (const id of ids) if (!used.has(id)) backend.deleteImage(id).catch(() => {})
 }
 
 /** Re-renders the calling component whenever any data changes. */
@@ -204,7 +223,7 @@ export function useStore() {
     },
     () => state.version,
   )
-  return { me: me(), persistent: state.persistent, error: state.error }
+  return { me: me(), persistent: state.persistent, error: state.error, cloud: state.cloud, account: state.data.users.get(state.accountId) }
 }
 
 const toDataUrl = (blob: Blob) =>
@@ -243,20 +262,25 @@ function dataUrlToBlob(url: string): Blob {
   return new Blob([Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0))], { type: head.slice(5).split(';')[0] })
 }
 
-function replaceAll(next: Change[]) {
+function replaceAll(all: Change[]) {
+  // Members of a shared campaign are real accounts, so they always stay.
+  const next = state.cloud ? all.filter((d) => d.c !== 'users') : all
+  const names = state.cloud ? NAMES.filter((n) => n !== 'users') : NAMES
+  const pictures = names.flatMap((c) => [...state.data[c].values()].flatMap(picturesOf))
   const keep = new Set(next.map((d) => `${d.c}/${d.id}`))
-  const gone = NAMES.flatMap((c) => [...state.data[c].keys()].map((id) => ({ c, id, doc: null }))).filter((d) => !keep.has(`${d.c}/${d.id}`))
+  const gone = names.flatMap((c) => [...state.data[c].keys()].map((id) => ({ c, id, doc: null }))).filter((d) => !keep.has(`${d.c}/${d.id}`))
   commit([...gone, ...next])
+  dropUnused(pictures)
 }
 
 export const resetToSample = () => replaceAll(seed())
 
 /** Clears the sample campaign, keeping the DM profile, ready for real content. */
 export function startEmpty() {
-  const base = { visibility: 'party' as const, by: 'dm', updated: Date.now() }
+  const base = { visibility: 'party' as const, by: me().id, updated: Date.now() }
   replaceAll([
     { c: 'campaign', id: 'main', doc: { ...base, id: 'main', name: 'Untitled campaign', tagline: '', nextSession: '', activeBattle: '' } },
     { c: 'users', id: 'dm', doc: { ...base, id: 'dm', name: 'DM', role: 'dm' } },
   ])
-  setMe('dm')
+  if (!state.cloud) setMe('dm')
 }

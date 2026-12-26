@@ -1,0 +1,122 @@
+rules_version = '2';
+
+// One campaign, stored under campaigns/main. Paste this whole file into
+// Firebase console > Firestore Database > Rules, then press Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /campaigns/main {
+      function root() { return /databases/$(database)/documents/campaigns/main; }
+      function signedIn() { return request.auth != null; }
+      function uid() { return request.auth.uid; }
+      function isMember() { return signedIn() && exists(/$(root())/users/$(uid())); }
+      function role() { return get(/$(root())/users/$(uid())).data.role; }
+      function isDm() { return isMember() && role() == 'dm'; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      // What a player may add: their own, shared with the table.
+      function ownShared() {
+        return request.resource.data.by == uid()
+          && request.resource.data.visibility == 'party'
+          && request.resource.data.open == true;
+      }
+      function keepsOwner() { return resource.data.by == uid() && ownShared(); }
+
+      // The first person to sign in and claim the site becomes the DM, for good.
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['owner']) && request.resource.data.owner == uid();
+      allow update, delete: if false;
+
+      match /users/{id} {
+        allow get: if signedIn() && (id == uid() || isMember());
+        allow list: if isMember();
+        allow create: if signedIn() && id == uid() && (
+          (request.resource.data.role == 'dm' && getAfter(root()).data.owner == uid()) ||
+          (request.resource.data.role == 'player'
+            && request.resource.data.invite is string
+            && exists(/$(root())/invites/$(request.resource.data.invite)))
+        );
+        allow update: if (id == uid() || isDm()) && changed().hasOnly(['name', 'updated']);
+        allow delete: if isDm() && id != uid();
+      }
+
+      match /invites/{code} {
+        allow read, create, delete: if isDm();
+      }
+
+      match /secrets/{id} {
+        allow read, write: if isDm();
+      }
+
+      match /campaign/{id} {
+        allow read: if isMember();
+        allow write: if isDm();
+      }
+
+      // "open" is true when players may see the document. It is stored on the
+      // document because list queries can't look up the map a marker sits on.
+      match /maps/{id} {
+        allow read: if isDm() || (isMember() && resource.data.open == true);
+        allow write: if isDm();
+      }
+      match /battles/{id} {
+        allow read: if isDm() || (isMember() && resource.data.open == true);
+        allow write: if isDm();
+      }
+
+      match /notes/{id} {
+        allow read: if isDm() || (isMember() && (resource.data.open == true || resource.data.by == uid()));
+        allow create: if isDm() || (isMember() && ownShared());
+        allow update: if isDm() || (isMember() && keepsOwner());
+        allow delete: if isDm() || (isMember() && resource.data.by == uid());
+      }
+      match /markers/{id} {
+        allow read: if isDm() || (isMember() && (resource.data.open == true || resource.data.by == uid()));
+        allow create: if isDm() || (isMember() && ownShared());
+        allow update: if isDm() || (isMember() && keepsOwner());
+        allow delete: if isDm() || (isMember() && resource.data.by == uid());
+      }
+
+      match /characters/{id} {
+        allow read: if isDm() || (isMember() && (resource.data.open == true || resource.data.ownerId == uid()));
+        allow create: if isDm() || (isMember() && ownShared() && request.resource.data.ownerId == uid());
+        allow update: if isDm() || (isMember() && resource.data.ownerId == uid()
+          && !changed().hasAny(['ownerId', 'by', 'visibility', 'open']));
+        allow delete: if isDm() || (isMember() && resource.data.ownerId == uid());
+      }
+
+      // Players move only the token of a character they control.
+      match /tokens/{id} {
+        function controls() {
+          return resource.data.characterId != ''
+            && get(/$(root())/characters/$(resource.data.characterId)).data.ownerId == uid();
+        }
+        allow read: if isDm() || (isMember() && resource.data.open == true);
+        allow create: if isDm();
+        allow update: if isDm() || (isMember() && controls()
+          && changed().hasOnly(['col', 'row', 'initiative', 'conditions', 'updated']));
+        allow delete: if isDm() || (isMember() && controls());
+      }
+
+      match /rolls/{id} {
+        allow read: if isDm() || (isMember() && resource.data.open == true);
+        allow create: if isDm() || (isMember() && ownShared());
+        allow update: if false;
+        allow delete: if isDm();
+      }
+
+      // Pictures, cut into pieces. Their ids are random, and only the DM can list
+      // them, so the picture of a hidden map can't be found by browsing.
+      match /images/{id} {
+        allow get: if isMember();
+        allow list: if isDm();
+        allow create: if isMember() && request.resource.data.by == uid();
+        allow delete: if isDm() || (isMember() && resource.data.by == uid());
+        match /chunks/{n} {
+          allow read: if isMember();
+          allow create: if isMember() && get(/$(root())/images/$(id)).data.by == uid();
+          allow delete: if isDm() || (isMember() && get(/$(root())/images/$(id)).data.by == uid());
+        }
+      }
+    }
+  }
+}

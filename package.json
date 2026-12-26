@@ -7,18 +7,22 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rules": "RULES=1 vitest run"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^6.0.0",
     "@fontsource/grenze-gotisch": "^6.0.0",
     "dompurify": "^3.5.2",
+    "firebase": "^13.5.1",
     "marked": "^18.4.4",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

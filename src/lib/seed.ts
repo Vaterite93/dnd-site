@@ -1,5 +1,5 @@
 import { blankCharacter } from './rules'
-import type { Change } from './store'
+import type { Change } from './backend'
 import type { Ability, Character, CollectionName, Collections, MarkerIcon, Prof, Visibility } from './types'
 
 /*

@@ -7,7 +7,7 @@ import { rollFor } from '../lib/roller'
 import { applyDamage, applyHealing, CONDITIONS, initiative, newId } from '../lib/rules'
 import { d20 } from '../lib/dice'
 import { go } from '../lib/router'
-import { editable, get, put, putSecret, remove, update, useStore, visible } from '../lib/store'
+import { editable, get, me, put, putSecret, remove, update, useStore, visible } from '../lib/store'
 import type { Battle, Token } from '../lib/types'
 
 const COLORS = ['#a62b16', '#2f57c9', '#1d5b52', '#7a4a9e', '#4a6b3a', '#8a5a14', '#33405f', '#b03a73']
@@ -306,7 +306,7 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
       return { col: 0, row: 0 }
     }
   }
-  const base = { by: 'dm', updated: 0, battleId: b.id, size: 1, image: '', initiative: null, conditions: [] }
+  const base = { by: me().id, updated: 0, battleId: b.id, size: 1, image: '', initiative: null, conditions: [] }
   const addCreatures = () => {
     const n = Math.max(1, Math.min(20, Math.floor(Number(count) || 1)))
     const spot = spots()
