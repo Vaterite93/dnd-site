@@ -62,7 +62,7 @@ export function Home() {
               {party.map((p) => (
                 <li key={p.id}>
                   <a href={`#character-${p.id}`}>
-                    <Avatar name={p.name} color={p.color} image={p.portrait} />
+                    <Avatar name={p.name} color={p.color} image={p.portrait} crop={p.crop} />
                     <span><strong>{p.name}</strong><small>Level {p.level} {p.className}</small></span>
                     <span className="hp-mini"><i style={{ width: `${(100 * p.hp) / Math.max(1, p.maxHp)}%` }} /><b>{p.hp} / {p.maxHp}</b></span>
                   </a>

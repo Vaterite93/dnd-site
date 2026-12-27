@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEv
 import { useImage } from '../lib/images'
 import { toHtml } from '../lib/markdown'
 import { visible } from '../lib/store'
-import type { Visibility } from '../lib/types'
+import type { Crop, Visibility } from '../lib/types'
 import { Icon, type IconName } from './Icon'
 
 export function IconButton({ icon, label, onClick, active, className = '' }: { icon: IconName; label: string; onClick: () => void; active?: boolean; className?: string }) {
@@ -145,12 +145,19 @@ export function Markdown({ text }: { text: string }) {
   return <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
-export function Avatar({ name, color, image, size = 48 }: { name: string; color: string; image: string; size?: number }) {
+/** Fills its frame with the chosen part of a picture. */
+export function Cropped({ url, crop }: { url: string; crop?: Crop }) {
+  const at = `${(crop?.x ?? 0.5) * 100}% ${(crop?.y ?? 0.5) * 100}%`
+  // Scaling from the same point that the picture is aligned to works at any frame size.
+  return <span className="cropped" style={{ backgroundImage: `url("${url}")`, backgroundPosition: at, transformOrigin: at, transform: `scale(${crop?.zoom ?? 1})` }} />
+}
+
+export function Avatar({ name, color, image, crop, size = 48 }: { name: string; color: string; image: string; crop?: Crop; size?: number }) {
   const url = useImage(image)
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
-    <span className="avatar" style={{ background: url ? `center/cover url("${url}")` : color, width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
-      {url ? '' : initials}
+    <span className="avatar" style={{ background: color, width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
+      {url ? <Cropped url={url} crop={crop} /> : initials}
     </span>
   )
 }

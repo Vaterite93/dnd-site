@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { Icon, type IconName } from '../components/Icon'
 import { PanZoom, type PanZoomHandle, type Point } from '../components/PanZoom'
-import { Avatar, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
+import { Avatar, Cropped, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
 import { useFullscreen } from '../lib/fullscreen'
 import { gridFromName, saveImage, useImage } from '../lib/images'
 import { rollFor } from '../lib/roller'
@@ -239,7 +239,7 @@ function Piece({ t, b, pz, on, turn, dim, still, onSelect }: { t: Token; b: Batt
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={() => !still && onSelect()} onKeyDown={key}
       aria-label={`${t.name}${can ? ', arrow keys move it' : ''}`}
     >
-      <span className="face" style={url ? { backgroundImage: `url("${url}")` } : undefined}>{url ? '' : initials}</span>
+      <span className="face">{url ? <Cropped url={url} crop={t.image ? undefined : hero?.crop} /> : initials}</span>
       {max > 0 && <span className="hpbar"><i style={{ width: `${Math.min(100, (100 * hp) / max)}%` }} /></span>}
       {t.conditions.length > 0 && <span className="cond" title={t.conditions.join(', ')}>{t.conditions.length}</span>}
     </button>
@@ -283,7 +283,7 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
           <li key={t.id} className={b.turn === t.id ? 'now' : ''} aria-current={b.turn === t.id ? 'step' : undefined}>
             <button type="button" onClick={() => onSelect(t)}>
               <b>{t.initiative ?? '–'}</b>
-              <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || get('characters', t.characterId)?.portrait || ''} size={36} />
+              <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || get('characters', t.characterId)?.portrait || ''} crop={t.image ? undefined : get('characters', t.characterId)?.crop} size={36} />
               <span>{t.name}{t.conditions.length > 0 && <small>{t.conditions.join(', ')}</small>}</span>
               {t.visibility === 'dm' && <Icon name="hidden" size={16} />}
             </button>
@@ -360,7 +360,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
   return (
     <>
       <div className="panel-head">
-        <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || hero?.portrait || ''} />
+        <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || hero?.portrait || ''} crop={t.image ? undefined : hero?.crop} />
         <h2>{t.name}</h2>
         <IconButton icon="close" label="Back to turn order" onClick={onClose} />
       </div>

@@ -9,6 +9,15 @@ export interface Doc {
   updated: number
 }
 
+/** Which part of a portrait shows in its round frame. */
+export interface Crop {
+  /** 0 shows the left or top edge, 1 the right or bottom edge. */
+  x: number
+  y: number
+  /** 1 just fills the frame. */
+  zoom: number
+}
+
 export interface User extends Doc {
   name: string
   role: 'dm' | 'player'
@@ -44,6 +53,7 @@ export interface Note extends Doc {
   attitude?: Attitude
   fate?: Fate
   portrait?: string
+  crop?: Crop
 }
 
 /**
@@ -151,6 +161,7 @@ export interface Character extends Doc {
   background: string
   alignment: string
   portrait: string
+  crop?: Crop
   color: string
   abilities: Record<Ability, number>
   saves: Record<Ability, boolean>
