@@ -182,7 +182,7 @@ function MarkerPanel({ marker: m, editing, setEditing, onClose }: { marker: Mark
           {dm && <div className="field wide"><span className="label">Who can see this marker</span><VisibilityToggle value={m.visibility} onChange={(visibility) => save({ visibility })} /></div>}
           <Field label="Note" wide>{(f) => <TextInput id={f} multiline rows={5} value={m.body} onSave={(body) => save({ body })} />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={3} value={secret} onSave={(body) => putSecret(m.id, { body })} />}</Field>}
-          <Field label="Opens note" wide>{(f) => <select id={f} value={m.linkNote} onChange={(e) => save({ linkNote: e.target.value })}><option value="">None</option>{notes.map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}</select>}</Field>
+          <Field label="Opens note or NPC" wide>{(f) => <select id={f} value={m.linkNote} onChange={(e) => save({ linkNote: e.target.value })}><option value="">None</option>{notes.map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}</select>}</Field>
           <Field label="Opens map" wide>{(f) => <select id={f} value={m.linkMap} onChange={(e) => save({ linkMap: e.target.value })}><option value="">None</option>{maps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
           <div className="wide row"><button type="button" className="btn primary" onClick={() => setEditing(false)}>Done</button><DeleteButton what="marker" onDelete={() => { remove('markers', m.id); onClose() }} /></div>
         </div>
@@ -192,7 +192,7 @@ function MarkerPanel({ marker: m, editing, setEditing, onClose }: { marker: Mark
           {m.body ? <Markdown text={m.body} /> : <p className="hint">No note on this marker yet.</p>}
           {dm && secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
           <div className="row">
-            {note && <a className="btn" href={`#note-${note.id}`}><Icon name="book" size={18} /> {note.title}</a>}
+            {note && <a className="btn" href={`#note-${note.id}`}><Icon name={note.kind === 'npc' ? 'mask' : 'book'} size={18} /> {note.title}</a>}
             {sub && <a className="btn" href={`#map-${sub.id}`}><Icon name="map" size={18} /> {sub.name}</a>}
           </div>
         </>

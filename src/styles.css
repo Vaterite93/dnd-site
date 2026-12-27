@@ -219,6 +219,21 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .roster dt { font-size: 14px; color: var(--soft); }
 .roster dd { font-weight: 700; font-size: 19px; }
 
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.filters input { flex: 1 1 240px; }
+.filters select { flex: 0 1 180px; width: auto; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tags:empty { display: none; }
+.tag { padding: 1px 9px; border-radius: 4px; border: 1px solid currentColor; color: var(--soft); font-size: 14px; font-weight: 700; }
+.tag.friendly { color: light-dark(#1d5b52, #8fe0c8); }
+.tag.neutral { color: var(--lapis); }
+.tag.hostile { color: var(--verm-ink); }
+.roster .dead .avatar { filter: grayscale(1); }
+.npc { max-width: 900px; }
+.npc .back { display: inline-flex; }
+.npc .prose { font-size: 19px; }
+.places-row { margin-top: 20px; }
+
 .sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 20px; }
 .sheet-head .who { flex: 1 1 260px; }
 .card { background: var(--raised); border-radius: 8px; padding: 18px; }
@@ -346,7 +361,8 @@ dialog .form { margin-bottom: 16px; }
   .app, .app.with-dice { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .nav { display: contents; }
   .brand { grid-row: 1; display: none; }
-  .nav ul { grid-row: 3; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--nav); padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  .nav ul { grid-row: 3; display: flex; justify-content: space-between; background: var(--nav); padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  .nav li { flex: 1 1 auto; }
   .nav li a, .nav li button { flex-direction: column; gap: 1px; justify-content: center; padding: 5px 0; font-size: 13px; min-height: 50px; }
   .nav-foot { grid-row: 1; margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: var(--nav); color: #fff; }
   .nav-foot a { width: auto; min-height: 42px; order: 3; margin-left: auto; font-size: 16px; }

@@ -52,10 +52,19 @@ The wagon driver swore the coast had *four* lights last night. The party could o
   add('notes', { id: 'gulls', kind: 'lore', number: 0, date: '', title: "Gull's Rest", body: `A fishing town of about 400 people below the oldest lighthouse on the coast. Everyone here can tell you which light is which by its color.
 
 **Known people**
-- Harbormaster Bryn, tired and generous
-- Old Tolly, who sells rope and rumors` })
+- [[Harbormaster Bryn]], tired and generous
+- [[Old Tolly]], who sells rope and rumors` })
   add('notes', { id: 'cryptlore', kind: 'lore', number: 0, date: '', title: 'Drowned Crypt', body: `Burial place of the first lamplighters, flooded two centuries ago. The entrance is a stair behind the chapel in [[Gull's Rest]].` })
   add('notes', { id: 'choir', visibility: 'dm', kind: 'lore', number: 0, date: '', title: 'The Salt Choir', body: 'The cult behind the bells. They believe the lighthouses keep a drowned god asleep, and they are right.' })
+
+  const npc = (id: string, title: string, facts: Partial<Collections['notes']>, body: string, secret = '') => {
+    add('notes', { id, kind: 'npc', number: 0, date: '', title, body, ...facts })
+    if (secret) add('secrets', { id, visibility: 'dm', body: secret })
+  }
+  npc('bryn', 'Harbormaster Bryn', { role: 'harbormaster', species: 'Human', place: "Gull's Rest", attitude: 'friendly', fate: 'alive' }, "Tired, generous and always holding a cold cup of tea. She offered the party 150 gp to relight the lamp in [[Gull's Rest]].", 'She found the missing logbook page and is too scared to mention it.')
+  npc('tolly', 'Old Tolly', { role: 'rope seller', species: 'Gnome', place: "Gull's Rest docks", attitude: 'neutral', fate: 'alive' }, 'Sells rope and rumors. The rope is better.')
+  npc('edda', 'Edda Marsh', { role: 'lighthouse keeper', species: 'Human', place: "Last seen at Gull's Rest", attitude: 'unknown', fate: 'missing' }, "Keeper of the oldest light on the coast. She has been missing for nine days, and her logbook ends mid-sentence.")
+  npc('cantor', 'The Cantor', { role: 'leader of the Salt Choir', species: 'Elf', place: 'Choir Rock', attitude: 'hostile', fate: 'alive', visibility: 'dm' }, 'Speaks softly and never blinks near the sea. Leads [[The Salt Choir]].', 'Wants the last light out before the new moon.')
 
   add('maps', { id: 'coast', name: 'The Lantern Coast', image: 'builtin:coast', width: 2000, height: 1300 })
   const marker = (id: string, x: number, y: number, icon: MarkerIcon, title: string, body: string, extra: Partial<Collections['markers']> = {}) =>

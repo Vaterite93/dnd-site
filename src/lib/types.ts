@@ -23,13 +23,27 @@ export interface Campaign extends Doc {
   activeBattle: string
 }
 
+export type Attitude = 'unknown' | 'friendly' | 'neutral' | 'hostile'
+export type Fate = 'alive' | 'missing' | 'dead'
+
+/**
+ * A written page. NPCs are pages too, so links, search, sharing and the
+ * published database rules treat them like any other note.
+ */
 export interface Note extends Doc {
-  kind: 'session' | 'lore'
+  kind: 'session' | 'lore' | 'npc'
   title: string
-  /** Session number; 0 for lore pages. */
+  /** Session number; 0 for other pages. */
   number: number
   date: string
   body: string
+  // Only NPCs have these.
+  role?: string
+  species?: string
+  place?: string
+  attitude?: Attitude
+  fate?: Fate
+  portrait?: string
 }
 
 /**

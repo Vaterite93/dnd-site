@@ -43,6 +43,8 @@ describe('who sees what', () => {
   it('hides DM content from players', () => {
     expect(see('notes', 's3')).toBe(true)
     expect(see('notes', 's4')).toBe(false)
+    expect(see('notes', 'bryn')).toBe(true)
+    expect(see('notes', 'cantor')).toBe(false)
     expect(see('markers', 'm7')).toBe(false)
     expect(see('tokens', 't5')).toBe(false)
     for (const d of docs.filter((d) => d.c === 'secrets')) expect(see('secrets', d.id)).toBe(false)
