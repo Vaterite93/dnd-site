@@ -14,6 +14,7 @@ A website for running a D&D campaign: session notes, world maps with markers, ch
 - **Characters:** fifth edition sheets with rolls for checks, saves, attacks and damage, plus hit points, death saves, spell slots and inventory.
 - **D&D Beyond import:** reads the PDF that D&D Beyond exports. The file is read in the browser.
 - **Battle maps:** grid, tokens, turn order, conditions, distance measuring, fog and full screen. A size such as `30x20` in the file name sets the grid.
+- **Importing monsters:** the DM can paste stat blocks or pick files (Markdown, text, JSON, or notes with Obsidian Fantasy Statblocks) under Monsters > Import. They are read in the browser and start hidden from players.
 - **Dice:** a shared roll log, advantage and disadvantage, criticals, and hidden DM rolls.
 
 ## Accounts and data

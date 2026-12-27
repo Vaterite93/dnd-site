@@ -455,3 +455,10 @@ dialog .form { margin-bottom: 16px; }
 .full main { grid-row: 1; }
 .full .battle.map-only { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 @media (min-width: 1101px) { .full .app.with-dice { grid-template-columns: minmax(0, 1fr) 320px; } }
+
+/* Monsters found in an import */
+.found { display: grid; gap: 4px; margin: 0 0 16px; padding: 0; list-style: none; }
+.found .check { align-items: flex-start; padding: 8px 0; }
+.found input { margin-top: 5px; }
+.found .check > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.found .warn { color: var(--verm-ink); font-size: .92em; }

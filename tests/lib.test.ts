@@ -8,6 +8,7 @@ import { characterFromFields, damageExpr, readFields } from '../src/lib/ddb'
 import { parse, roll } from '../src/lib/dice'
 import { gridFromName, tooBig } from '../src/lib/images'
 import { blankItem, giveItem } from '../src/lib/items'
+import { readMonsters } from '../src/lib/monster-import'
 import { blankStats, monsterProf, monsterSave } from '../src/lib/monsters'
 import { linkWiki } from '../src/lib/markdown'
 import { applyDamage, blankCharacter, saveBonus, skillBonus } from '../src/lib/rules'
@@ -194,5 +195,68 @@ describe('picture size limit', () => {
     const limit = 35 * 1024 * 1024
     expect(tooBig(limit)).toBe('')
     expect(tooBig(limit + 1)).toContain('35.1 MB')
+  })
+})
+
+describe('monster import', () => {
+  const written = `# My monsters
+
+## 1. Pit Champion
+
+A scarred fighter.
+
+*Medium humanoid (human), chaotic evil*
+
+- **Armor Class:** 16 (chain shirt, shield)
+- **Hit Points:** 97 (13d8 + 39)
+- **Speed:** 30 ft.
+
+| Ability | Score | Modifier |
+|---|---|---|
+| STR | 18 | +4 |
+| DEX | 14 | +2 |
+| CON | 16 | +3 |
+| INT | 9 | −1 |
+| WIS | 11 | +0 |
+| CHA | 15 | +2 |
+
+- **Saving Throws:** STR +7, CON +8
+- **Challenge Rating:** 5 (1,800 XP)
+
+### Actions
+- **Gladius.** *Melee Weapon Attack:* +7 to hit. *Hit:* 8 (1d8 + 4) slashing damage plus 3 (1d6) fire damage.
+
+### Tactics
+Weakest first.
+
+**Gloom Eel**
+*Large monstrosity, unaligned*
+**AC** 13 | **HP** 45 (6d10 + 12) | **Speed** 10 ft., swim 50 ft.
+**STR** 17 (+3) | **DEX** 14 (+2) | **CON** 14 (+2) | **INT** 2 (-4) | **WIS** 10 (+0) | **CHA** 5 (-3)
+**CR** ½
+**Amphibious.** It breathes both.
+**Actions**
+**Bite.** Melee Weapon Attack: +5 to hit. Hit: 1 piercing damage.
+`
+  it('reads several written-out stat blocks', async () => {
+    const [a, b, ...rest] = await readMonsters(written)
+    expect(rest).toEqual([])
+    expect(a.title).toBe('Pit Champion')
+    expect(a.stats).toMatchObject({ size: 'Medium', ac: 16, hp: 97, hpDice: '13d8+39', cr: '5', abilities: { str: 18, dex: 14, con: 16, int: 9, wis: 11, cha: 15 }, saves: ['str', 'con'] })
+    expect(a.stats.actions).toMatchObject([{ group: 'action', name: 'Gladius', hit: 7, damage: '1d8+4 slashing plus 1d6 fire' }])
+    expect(a.notes).toContain('A scarred fighter.')
+    expect(a.notes).toContain('Weakest first.')
+    expect(a.problems).toEqual([expect.stringContaining('Constitution +8')])
+    expect(b.title).toBe('Gloom Eel')
+    expect(b.stats).toMatchObject({ size: 'Large', ac: 13, hp: 45, speed: '10 ft., swim 50 ft.', cr: '1/2' })
+    expect(b.stats.actions).toMatchObject([{ group: 'trait', name: 'Amphibious' }, { group: 'action', name: 'Bite', hit: 5, damage: '1 piercing' }])
+  })
+  it('reads Obsidian stat blocks and skips links to other monsters', async () => {
+    const list = await readMonsters('Text\n\n```statblock\nname: Skygge\nsize: Medium\ntype: undead\nac: 12\nhp: 16\nhit_dice: 3d8 + 3\nstats: [6, 14, 13, 6, 10, 8]\nsaves:\n  - dexterity: 4\ncr: 1/2\nactions:\n  - name: Drain\n    desc: Cold touch.\n    attack_bonus: 4\n    damage_dice: 2d6\n    damage_bonus: 2\n```\n\n```statblock\nmonster: Goblin\n```\n')
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({ title: 'Skygge', problems: [], stats: { cr: '1/2', saves: ['dex'], actions: [{ name: 'Drain', hit: 4, damage: '2d6+2' }] } })
+  })
+  it('finds nothing in ordinary notes', async () => {
+    expect(await readMonsters('# Session 3\n\nMedium armor, heavy rain.\nThe party went north.')).toEqual([])
   })
 })

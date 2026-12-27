@@ -162,11 +162,11 @@ export function Avatar({ name, color, image, crop, size = 48 }: { name: string; 
   )
 }
 
-export function FileButton({ label, accept, onFile, className = 'btn' }: { label: string; accept: string; onFile: (f: File) => void; className?: string }) {
+export function FileButton({ label, accept, onFile, onFiles, className = 'btn' }: { label: string; accept: string; onFile?: (f: File) => void; /** Lets several files be picked at once. */ onFiles?: (f: File[]) => void; className?: string }) {
   return (
     <label className={`${className} file`}>
       <Icon name="upload" size={18} /> {label}
-      <input type="file" accept={accept} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} />
+      <input type="file" accept={accept} multiple={Boolean(onFiles)} onChange={(e) => { const all = [...(e.target.files ?? [])]; e.target.value = ''; if (all.length) { onFile?.(all[0]); onFiles?.(all) } }} />
     </label>
   )
 }
