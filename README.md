@@ -11,7 +11,7 @@ A website for running a D&D campaign: session notes, world maps with markers, ch
 - **World maps:** upload a picture, place and drag markers, write notes on them, link them to pages or other maps, and choose who sees each one.
 - **Characters:** fifth edition sheets with rolls for checks, saves, attacks and damage, plus hit points, death saves, spell slots and inventory.
 - **D&D Beyond import:** reads the PDF that D&D Beyond exports. The file is read in the browser.
-- **Battle maps:** grid, tokens, turn order, conditions, distance measuring and fog. A size such as `30x20` in the file name sets the grid.
+- **Battle maps:** grid, tokens, turn order, conditions, distance measuring, fog and full screen. A size such as `30x20` in the file name sets the grid.
 - **Dice:** a shared roll log, advantage and disadvantage, criticals, and hidden DM rolls.
 
 ## Accounts and data

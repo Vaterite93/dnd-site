@@ -29,13 +29,14 @@ export function App() {
   // Links between pages say #note-..., also when the page is an NPC.
   const page = route.page === 'note' && get('notes', id)?.kind === 'npc' ? 'npc' : route.page
   const [dice, setDice] = useState(false)
+  const toggleDice = () => setDice((d) => !d)
   const name = get('campaign', 'main')?.name ?? 'Campaign'
   useEffect(() => { document.title = name }, [name])
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page, id])
 
   const view = {
     home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
-    characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" />, battle: <Battles id={id} />, campaign: <SettingsPage />,
+    characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" onDice={toggleDice} />, battle: <Battles id={id} onDice={toggleDice} />, campaign: <SettingsPage />,
   }[page] ?? <Home />
   return (
     <div className={`app ${dice ? 'with-dice' : ''}`}>
@@ -47,7 +48,7 @@ export function App() {
               <a href={`#${n.page}`} aria-current={page === n.page || page === n.also ? 'page' : undefined}><Icon name={n.icon} size={22} /><span>{n.label}</span></a>
             </li>
           ))}
-          <li><button type="button" aria-expanded={dice} onClick={() => setDice(!dice)}><Icon name="die" size={22} /><span>Dice</span></button></li>
+          <li><button type="button" aria-expanded={dice} onClick={toggleDice}><Icon name="die" size={22} /><span>Dice</span></button></li>
         </ul>
         <div className="nav-foot">
           {me.role === 'dm' && <a href="#campaign" aria-current={page === 'campaign' ? 'page' : undefined}><Icon name="gear" size={20} /><span>Settings</span></a>}

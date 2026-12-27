@@ -82,7 +82,16 @@ export const PanZoom = forwardRef<PanZoomHandle, Props>(function PanZoom({ width
   useLayoutEffect(fit, [fit])
   useEffect(() => {
     const b = box.current!
-    const ro = new ResizeObserver(() => !view.current.touched && fit())
+    let size = [b.clientWidth, b.clientHeight]
+    const ro = new ResizeObserver(() => {
+      const [w, h] = size
+      size = [b.clientWidth, b.clientHeight]
+      if (!view.current.touched) return fit()
+      // Keep what was in the middle in the middle.
+      view.current.x += (size[0] - w) / 2
+      view.current.y += (size[1] - h) / 2
+      paint()
+    })
     ro.observe(b)
     // React registers wheel listeners as passive, which can't stop the page from scrolling.
     const wheel = (e: WheelEvent) => {
@@ -95,7 +104,7 @@ export const PanZoom = forwardRef<PanZoomHandle, Props>(function PanZoom({ width
       ro.disconnect()
       b.removeEventListener('wheel', wheel)
     }
-  }, [fit, zoomAt])
+  }, [fit, zoomAt, paint])
 
   const down = (e: PointerEvent) => {
     if (e.button > 1) return

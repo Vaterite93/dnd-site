@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import { Icon, type IconName } from '../components/Icon'
 import { PanZoom, type PanZoomHandle, type Point } from '../components/PanZoom'
 import { Avatar, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
+import { useFullscreen } from '../lib/fullscreen'
 import { gridFromName, saveImage, useImage } from '../lib/images'
 import { rollFor } from '../lib/roller'
 import { applyDamage, applyHealing, CONDITIONS, initiative, newId } from '../lib/rules'
@@ -14,7 +15,9 @@ const COLORS = ['#a62b16', '#2f57c9', '#1d5b52', '#7a4a9e', '#4a6b3a', '#8a5a14'
 const byInitiative = (a: Token, b: Token) => (b.initiative ?? -99) - (a.initiative ?? -99) || a.name.localeCompare(b.name)
 const cellSize = (b: Battle) => b.width / b.cols
 
-export function Battles({ id }: { id: string }) {
+export function Battles({ id, onDice }: { id: string; onDice: () => void }) {
+  // Kept here so that switching to another battle map stays in full screen.
+  const [full, toggleFull] = useFullscreen()
   const { me } = useStore()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,14 +54,14 @@ export function Battles({ id }: { id: string }) {
         {me.role === 'dm' && <FileButton label={busy ? 'Adding…' : 'Add battle map'} accept="image/*" onFile={upload} />}
         {error && <p className="error" role="alert">{error}</p>}
       </header>
-      {battle ? <BattleView key={battle.id} b={battle} /> : <Empty title={id ? "This battle map isn't available" : 'No battle maps yet'}><p>{me.role === 'dm' ? 'Add a map picture. A size like 30x20 in the file name sets the grid for you.' : 'Your DM has not opened a battle map yet.'}</p></Empty>}
+      {battle ? <BattleView key={battle.id} b={battle} full={full} onFull={toggleFull} onDice={onDice} /> : <Empty title={id ? "This battle map isn't available" : 'No battle maps yet'}><p>{me.role === 'dm' ? 'Add a map picture. A size like 30x20 in the file name sets the grid for you.' : 'Your DM has not opened a battle map yet.'}</p></Empty>}
     </div>
   )
 }
 
 type Tool = 'move' | 'measure' | 'reveal' | 'hide'
 
-function BattleView({ b }: { b: Battle }) {
+function BattleView({ b, full, onFull, onDice }: { b: Battle; full: boolean; onFull: () => void; onDice: () => void }) {
   const { me } = useStore()
   const dm = me.role === 'dm'
   const url = useImage(b.image)
@@ -67,6 +70,7 @@ function BattleView({ b }: { b: Battle }) {
   const [brush, setBrush] = useState(1)
   const [selected, setSelected] = useState('')
   const [settings, setSettings] = useState(false)
+  const [side, setSide] = useState(false)
   const [line, setLine] = useState<{ from: Point; to: Point } | null>(null)
   const [draft, setDraft] = useState<Set<string> | null>(null)
   const painting = useRef<Set<string> | null>(null)
@@ -107,7 +111,7 @@ function BattleView({ b }: { b: Battle }) {
 
   const toolButton = (t: Tool, icon: IconName, label: string) => <IconButton icon={icon} label={label} active={tool === t} onClick={() => { setTool(t); setLine(null) }} />
   return (
-    <div className="stage-body battle">
+    <div className={`stage-body battle ${full && !side ? 'map-only' : ''}`}>
       <div className="canvas">
         <PanZoom ref={pz} width={b.width} height={b.height} label={`${b.name}. Drag to move, scroll to zoom.`} onTap={() => setSelected('')} onDraw={tool === 'move' ? undefined : draw}>
           {url && <img src={url} alt="" draggable={false} style={{ width: b.width, height: b.height }} />}
@@ -123,6 +127,13 @@ function BattleView({ b }: { b: Battle }) {
           {line && <span className="measure" style={{ left: line.to.x, top: line.to.y }}>{Math.round(squares * b.feet)} ft.</span>}
         </PanZoom>
         <div className="tools">
+          <button type="button" className="btn small" onClick={onFull}><Icon name={full ? 'shrink' : 'expand'} size={18} /> {full ? 'Exit full screen' : 'Full screen'}</button>
+          {full && (
+            <div className="tool-group">
+              <IconButton icon="list" label="Turn order and details" active={side} onClick={() => setSide(!side)} />
+              <IconButton icon="die" label="Dice" onClick={onDice} />
+            </div>
+          )}
           <div className="tool-group">
             {toolButton('move', 'hand', 'Move map and tokens')}
             {toolButton('measure', 'ruler', 'Measure distance')}
