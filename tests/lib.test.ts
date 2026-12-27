@@ -1,4 +1,5 @@
 import { PDFDocument, PDFName } from 'pdf-lib'
+import { CENTERED, panCrop, zoomCrop } from '../src/lib/crop'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { describe, expect, it } from 'vitest'
 import { canEdit, canSee } from '../src/lib/access'
@@ -127,4 +128,14 @@ describe('D&D Beyond PDF', () => {
   it('explains when the PDF is something else', () => {
     expect(() => characterFromFields([], 'p1')).toThrow(/D&D Beyond/)
   })
+})
+
+it('portrait framing moves with the drag and never leaves the picture', () => {
+  // A picture twice as wide as tall in a 100px frame has 100px to spare sideways, none up or down.
+  expect(panCrop(CENTERED, 20, 20, 100, 2)).toEqual({ x: 0.3, y: 0.5, zoom: 1 })
+  expect(panCrop(CENTERED, -500, 0, 100, 2).x).toBe(1)
+  const zoomed = zoomCrop(CENTERED, 2)
+  expect(panCrop(zoomed, 0, 10, 100, 1)).toEqual({ x: 0.5, y: 0.4, zoom: 2 })
+  expect(zoomCrop(CENTERED, 0.2).zoom).toBe(1)
+  expect(zoomCrop(CENTERED, 99).zoom).toBe(5)
 })

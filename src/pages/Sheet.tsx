@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { ModeSwitch } from '../components/DiceTray'
 import { Icon } from '../components/Icon'
-import { Avatar, DeleteButton, Field, FileButton, IconButton, Markdown, NumberInput, TextInput } from '../components/ui'
+import { PortraitButtons } from '../components/Portrait'
+import { Avatar, DeleteButton, Field, IconButton, Markdown, NumberInput, TextInput } from '../components/ui'
 import { damageExpr } from '../lib/ddb'
 import { d20, signed } from '../lib/dice'
-import { saveImage } from '../lib/images'
 import { rollFor } from '../lib/roller'
 import { ABILITIES, abilityMod, applyDamage, applyHealing, hitDiceTotal, initiative, longRest, newId, passive, profBonus, saveBonus, SKILLS, skillBonus, spellAttack, spellDC } from '../lib/rules'
 import { go } from '../lib/router'
@@ -22,23 +22,14 @@ export function Sheet({ c }: { c: Character }) {
   const [editing, setEdit] = useState(false)
   const edit = editing && can
   const [tab, setTab] = useState<(typeof TABS)[number]>('Actions')
-  const [error, setError] = useState('')
   const save: Save = (patch) => update('characters', c.id, patch)
   const part = { c, save, edit, can }
   const players = visible('users')
 
-  const portrait = async (file: File) => {
-    try {
-      save({ portrait: (await saveImage(file, 600)).image })
-      setError('')
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }
   return (
     <div className="page sheet">
       <header className="sheet-head">
-        <Avatar name={c.name} color={c.color} image={c.portrait} size={92} />
+        <Avatar name={c.name} color={c.color} image={c.portrait} crop={c.crop} size={92} />
         <div className="who">
           <h1>{c.name}</h1>
           <p>{[`Level ${c.level}`, c.species, c.className].filter(Boolean).join(' ')}{c.background && `, ${c.background}`}{c.alignment && `, ${c.alignment}`}</p>
@@ -64,8 +55,7 @@ export function Sheet({ c }: { c: Character }) {
           <Field label="Spellcasting ability">{(f) => <select id={f} value={c.spellAbility} onChange={(e) => save({ spellAbility: e.target.value as Ability | '' })}><option value="">None</option>{ABILITIES.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}</select>}</Field>
           <Field label="Token color">{(f) => <input id={f} type="color" value={c.color} onChange={(e) => save({ color: e.target.value })} />}</Field>
           {me.role === 'dm' && <Field label="Played by">{(f) => <select id={f} value={c.ownerId} onChange={(e) => save({ ownerId: e.target.value })}>{players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>}
-          <div className="wide row"><FileButton label="Portrait" accept="image/*" onFile={portrait} /><DeleteButton what="character" onDelete={() => { remove('characters', c.id); go('characters') }} /></div>
-          {error && <p className="error wide" role="alert">{error}</p>}
+          <div className="wide row"><PortraitButtons image={c.portrait} crop={c.crop} onSave={save} /><DeleteButton what="character" onDelete={() => { remove('characters', c.id); go('characters') }} /></div>
         </section>
       )}
 

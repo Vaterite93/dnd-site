@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
-import { Avatar, DeleteButton, DmTag, Empty, Field, FileButton, Markdown, TextInput, VisibilityToggle } from '../components/ui'
-import { saveImage } from '../lib/images'
+import { PortraitButtons } from '../components/Portrait'
+import { Avatar, DeleteButton, DmTag, Empty, Field, Markdown, TextInput, VisibilityToggle } from '../components/ui'
 import { newId } from '../lib/rules'
 import { go } from '../lib/router'
 import { editable, get, put, putSecret, remove, update, useStore, visible } from '../lib/store'
@@ -55,7 +55,7 @@ export function Npcs({ id }: { id: string }) {
         {found.map((n) => (
           <li key={n.id}>
             <a href={`#npc-${n.id}`} className={n.fate === 'dead' ? 'dead' : ''}>
-              <Avatar name={n.title.replace(/^the /i, '')} color={COLORS[attitude(n)]} image={n.portrait ?? ''} size={72} />
+              <Avatar name={n.title.replace(/^the /i, '')} color={COLORS[attitude(n)]} image={n.portrait ?? ''} crop={n.crop} size={72} />
               <div>
                 <h2>{n.title}</h2>
                 {summary(n) && <p>{summary(n)}</p>}
@@ -84,25 +84,16 @@ function Npc({ npc: n, startEditing }: { npc: Note; startEditing: boolean }) {
   const { me } = useStore()
   const can = editable('notes', n)
   const [editing, setEditing] = useState(startEditing)
-  const [error, setError] = useState('')
   const edit = editing && can
   const dm = me.role === 'dm'
   const secret = get('secrets', n.id)?.body ?? ''
   const markers = visible('markers').filter((m) => m.linkNote === n.id)
   const save = (patch: Partial<Note>) => update('notes', n.id, patch)
-  const portrait = async (file: File) => {
-    try {
-      save({ portrait: (await saveImage(file, 600)).image })
-      setError('')
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }
   return (
     <div className="page npc">
       <a className="back" href="#npcs"><Icon name="back" size={18} /> All NPCs</a>
       <header className="sheet-head">
-        <Avatar name={n.title.replace(/^the /i, '')} color={COLORS[attitude(n)]} image={n.portrait ?? ''} size={132} />
+        <Avatar name={n.title.replace(/^the /i, '')} color={COLORS[attitude(n)]} image={n.portrait ?? ''} crop={n.crop} size={132} />
         <div className="who">
           <h1>{n.title}</h1>
           {summary(n) && <p>{summary(n)}</p>}
@@ -122,8 +113,7 @@ function Npc({ npc: n, startEditing }: { npc: Note; startEditing: boolean }) {
           {dm && <div className="field wide"><span className="label">Who can see this NPC</span><VisibilityToggle value={n.visibility} onChange={(visibility) => save({ visibility })} /></div>}
           <Field label="What the party knows" wide>{(f) => <TextInput id={f} multiline rows={8} value={n.body} placeholder="Looks, voice, what they want. [[Page title]] links to a note or another NPC." onSave={(body) => save({ body })} />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={5} value={secret} placeholder="Secrets, true motives, stats" onSave={(body) => putSecret(n.id, { body })} />}</Field>}
-          <div className="wide row"><FileButton label="Portrait" accept="image/*" onFile={portrait} /><DeleteButton what="NPC" onDelete={() => { remove('notes', n.id); go('npcs') }} /></div>
-          {error && <p className="error wide" role="alert">{error}</p>}
+          <div className="wide row"><PortraitButtons image={n.portrait ?? ''} crop={n.crop} onSave={save} /><DeleteButton what="NPC" onDelete={() => { remove('notes', n.id); go('npcs') }} /></div>
         </div>
       ) : (
         <>

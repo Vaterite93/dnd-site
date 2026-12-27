@@ -33,7 +33,7 @@ export function Characters({ id }: { id: string }) {
         {all.map((c) => (
           <li key={c.id}>
             <a href={`#character-${c.id}`} style={{ '--pc': c.color } as React.CSSProperties}>
-              <Avatar name={c.name} color={c.color} image={c.portrait} size={84} />
+              <Avatar name={c.name} color={c.color} image={c.portrait} crop={c.crop} size={84} />
               <div>
                 <h2>{c.name}</h2>
                 <p>Level {c.level} {c.species} {c.className}</p>
@@ -79,7 +79,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   const save = () => {
     if (!result) return
     const old = mine.find((c) => c.id === replace)
-    const c = old ? { ...result.character, id: old.id, by: old.by, ownerId: old.ownerId, portrait: old.portrait, color: old.color } : { ...result.character, ownerId: owner }
+    const c = old ? { ...result.character, id: old.id, by: old.by, ownerId: old.ownerId, portrait: old.portrait, ...(old.crop && { crop: old.crop }), color: old.color } : { ...result.character, ownerId: owner }
     put('characters', c)
     go('character', c.id)
   }
