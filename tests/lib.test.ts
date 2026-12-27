@@ -1,3 +1,4 @@
+import official from '../src/data/srd-monsters.json'
 import { PDFDocument, PDFName } from 'pdf-lib'
 import { CENTERED, panCrop, zoomCrop } from '../src/lib/crop'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
@@ -176,4 +177,14 @@ it('works out monster numbers from the challenge rating', () => {
   expect(monsterProf({ ...s, cr: '17' })).toBe(6)
   expect(monsterSave(s, 'con')).toBe(2)
   expect(monsterSave(s, 'dex')).toBe(0)
+})
+
+it('ships a complete set of official monsters', () => {
+  expect(official).toHaveLength(330)
+  expect(new Set(official.map((m) => m.id)).size).toBe(330)
+  for (const { title, stats } of official) {
+    const [n, sides, extra] = stats.hpDice.match(/(\d+)d(\d+)([+-]\d+)?/)!.slice(1).map((x) => Number(x ?? 0))
+    expect(Math.floor((n * (sides + 1)) / 2 + extra), title).toBe(stats.hp)
+    for (const a of stats.actions) if (a.hit) expect(a.text, `${title}: ${a.name}`).toContain(`+${a.hit}`)
+  }
 })
