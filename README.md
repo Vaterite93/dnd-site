@@ -22,7 +22,7 @@ Sign-in and shared data use Firebase (Authentication and Firestore, on the free 
 
 - `firestore.rules` decides who can read and write what. The database refuses to send DM-only content to players. After changing the file, publish it in the Firebase console under Firestore Database > Rules.
 - The Firebase config in `src/lib/firebase.ts` is public by design. It is not a password.
-- Pictures are shrunk to about 4 MB and stored in Firestore in pieces, because Cloud Storage needs a paid plan. The free plan holds 1 GB in all.
+- A picture can be up to 35 MB when it is uploaded. Pictures are shrunk to about 4 MB and stored in Firestore in pieces, because Cloud Storage needs a paid plan. The free plan holds 1 GB in all.
 - Tokens that are shared but covered by fog are hidden on the page only. Keep a token DM only until players should know about it.
 - "Look around a sample campaign" works without an account and saves in that browser only.
 

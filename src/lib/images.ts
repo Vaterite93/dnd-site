@@ -6,6 +6,7 @@ import { backend } from './store'
 
 const BUILT_IN: Record<string, string> = { 'builtin:coast': coast, 'builtin:crypt': crypt }
 const MAX_SIDE = 5000
+const MAX_MB = 35
 const urls = new Map<string, Promise<string>>()
 
 function load(id: string): Promise<string> {
@@ -39,8 +40,14 @@ export interface Upload {
   height: number
 }
 
+/** Why a picked file is too big to upload, or '' if it's fine. Every picture upload goes through this. */
+export const tooBig = (bytes: number) =>
+  bytes > MAX_MB * 1024 * 1024 ? `That picture is ${(Math.ceil((bytes / 1024 / 1024) * 10) / 10).toLocaleString()} MB. The limit is ${MAX_MB} MB, so try a smaller copy.` : ''
+
 /** Shrinks very large pictures and stores them as WebP, so huge maps stay usable. */
 export async function saveImage(file: Blob, maxSide = MAX_SIDE): Promise<Upload> {
+  const problem = tooBig(file.size)
+  if (problem) throw new Error(problem)
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
