@@ -22,13 +22,13 @@ const plain = (s: string) => s.replace(/^[\s>]*(?:#{1,6}\s+|[-*•+]\s+)?/, '').
 /** Finds the attack bonus and damage dice in a description. */
 export function readAttack(text: string): { hit: number; damage: string } {
   const t = text.replace(/[*_]/g, '')
-  const hit = t.match(new RegExp(`(${NUMBER})\\s+to hit`, 'i')) ?? t.match(new RegExp(`Attack(?: Roll)?:\\s*(${NUMBER})`, 'i'))
-  const part = /(?:\d+\s*)?\(?(\d*d\d+(?:\s*[+\-−–]\s*\d+)?)\)?\s+(?:non)?(?:magical\s+)?([a-z]+)\s+damage/gi
+  const hit = t.match(new RegExp(`(?<!\\b(?:gains?|gets?|has|have)\\s(?:an?\\s)?)(${NUMBER})\\s+to hit`, 'i')) ?? t.match(new RegExp(`Attack(?: Roll)?:\\s*(${NUMBER})`, 'i'))
+  const part = /(?:\d+\s*)?(?:\(|\b)(\d*d\d+(?:\s*[+\-−–]\s*\d+)?)\)?\s+(?:non)?(?:magical\s+)?([a-z]+)\s+damage/gi
   const parts: string[] = []
   let end = 0
   for (const m of t.matchAll(part)) {
     // Only what is dealt together: "or 8 (1d10 + 3) with two hands" is another choice.
-    if (parts.length && !/^\s*,?\s*(?:plus|and)\s*$/i.test(t.slice(end, m.index))) break
+    if (parts.length && !/^\s*,?\s*(?:plus|and|\+)\s*$/i.test(t.slice(end, m.index))) break
     parts.push(`${m[1].replace(/\s/g, '').replace(/[−–]/, '-')} ${m[2].toLowerCase()}`)
     end = m.index + m[0].length
   }

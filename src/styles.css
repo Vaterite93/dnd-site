@@ -132,7 +132,7 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .prose blockquote { margin-inline: 0; font-style: italic; font-size: 20px; color: var(--verm-ink); }
 .prose img { max-width: 100%; }
 .prose table { display: block; overflow-x: auto; border-collapse: collapse; }
-.prose td, .prose th { border: 1px solid var(--line); padding: 5px 10px; }
+.prose td, .prose th { border: 1px solid var(--line); padding: 5px 10px; overflow-wrap: break-word; }
 
 .split { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100%; }
 .side-list { background: var(--raised); padding: 30px 18px; display: grid; gap: 12px; align-content: start; }

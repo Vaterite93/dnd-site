@@ -8,7 +8,7 @@ import { characterFromFields, damageExpr, readFields } from '../src/lib/ddb'
 import { parse, roll } from '../src/lib/dice'
 import { gridFromName, tooBig } from '../src/lib/images'
 import { blankItem, giveItem } from '../src/lib/items'
-import { readMonsters } from '../src/lib/monster-import'
+import { readAttack, readMonsters } from '../src/lib/monster-import'
 import { blankStats, monsterProf, monsterSave } from '../src/lib/monsters'
 import { linkWiki } from '../src/lib/markdown'
 import { applyDamage, blankCharacter, saveBonus, skillBonus } from '../src/lib/rules'
@@ -224,7 +224,7 @@ A scarred fighter.
 - **Challenge Rating:** 5 (1,800 XP)
 
 ### Actions
-- **Gladius.** *Melee Weapon Attack:* +7 to hit. *Hit:* 8 (1d8 + 4) slashing damage plus 3 (1d6) fire damage.
+- **Gladius.** *Melee Weapon Attack:* +7 to hit. *Hit:* 8 (1d8 + 4) slashing damage + **3 (1d6)** fire damage.
 
 ### Tactics
 Weakest first.
@@ -255,6 +255,10 @@ Weakest first.
     const list = await readMonsters('Text\n\n```statblock\nname: Skygge\nsize: Medium\ntype: undead\nac: 12\nhp: 16\nhit_dice: 3d8 + 3\nstats: [6, 14, 13, 6, 10, 8]\nsaves:\n  - dexterity: 4\ncr: 1/2\nactions:\n  - name: Drain\n    desc: Cold touch.\n    attack_bonus: 4\n    damage_dice: 2d6\n    damage_bonus: 2\n```\n\n```statblock\nmonster: Goblin\n```\n')
     expect(list).toHaveLength(1)
     expect(list[0]).toMatchObject({ title: 'Skygge', problems: [], stats: { cr: '1/2', saves: ['dex'], actions: [{ name: 'Drain', hit: 4, damage: '2d6+2' }] } })
+  })
+  it('reads dice without an average, and ignores bonuses given to others', () => {
+    expect(readAttack('The target also takes **1d6 necrotic damage**.')).toEqual({ hit: 0, damage: '1d6 necrotic' })
+    expect(readAttack('One ally gains +1 to hit until its next turn.')).toEqual({ hit: 0, damage: '' })
   })
   it('finds nothing in ordinary notes', async () => {
     expect(await readMonsters('# Session 3\n\nMedium armor, heavy rain.\nThe party went north.')).toEqual([])
