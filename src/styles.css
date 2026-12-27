@@ -245,6 +245,11 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .npc .back { display: inline-flex; }
 .npc .prose { font-size: 19px; }
 .places-row { margin-top: 20px; }
+.group { margin: 28px 0 14px; }
+.roster.small h2 { font-size: 21px; }
+.credit { margin-top: 24px; font-size: 14px; max-width: 90ch; overflow-wrap: anywhere; }
+.statblock .prose { font-size: 17px; }
+.statblock .prose > * + * { margin-top: 6px; }
 
 .statblock { display: grid; gap: 16px; padding: 18px; border-radius: 8px; background: var(--raised); }
 .npc .prose + .statblock { margin-top: 22px; }

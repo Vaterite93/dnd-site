@@ -6,9 +6,10 @@ import { Avatar, Cropped, DeleteButton, DmTag, Empty, Field, FileButton, IconBut
 import { useFullscreen } from '../lib/fullscreen'
 import { CENTERED } from '../lib/crop'
 import { gridFromName, saveImage, useImage } from '../lib/images'
-import { SIZES } from '../lib/monsters'
+import { monsterInitiative, SIZES } from '../lib/monsters'
 import { rollFor } from '../lib/roller'
-import { applyDamage, applyHealing, CONDITIONS, initiative, mod, newId } from '../lib/rules'
+import { applyDamage, applyHealing, CONDITIONS, initiative, newId } from '../lib/rules'
+import { monsterStats, useOfficial } from '../lib/srd'
 import { d20 } from '../lib/dice'
 import { go } from '../lib/router'
 import { editable, get, me, put, putSecret, remove, update, useStore, visible } from '../lib/store'
@@ -253,6 +254,7 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
   const { me } = useStore()
   const dm = me.role === 'dm'
   const [adding, setAdding] = useState(false)
+  const official = useOfficial(dm).list
   const order = [...tokens].sort(byInitiative)
   const inOrder = order.filter((t) => t.initiative !== null)
   const step = (by: 1 | -1) => {
@@ -265,8 +267,8 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
   const rollAll = () =>
     tokens.filter((t) => t.initiative === null).forEach((t) => {
       const hero = t.characterId ? get('characters', t.characterId) : undefined
-      const stats = get('secrets', get('secrets', t.id)?.monster ?? '')?.stats
-      const total = rollFor(t.name, 'Initiative', d20(hero ? initiative(hero) : stats ? mod(stats.abilities.dex) : 0), false, t.visibility === 'dm')
+      const stats = monsterStats(get('secrets', t.id)?.monster ?? '', official)
+      const total = rollFor(t.name, 'Initiative', d20(hero ? initiative(hero) : stats ? monsterInitiative(stats) : 0), false, t.visibility === 'dm')
       update('tokens', t.id, { initiative: total })
     })
   return (
@@ -312,6 +314,7 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
   const [hp, setHp] = useState('')
   const [count, setCount] = useState('1')
   const [from, setFrom] = useState('')
+  const official = useOfficial(true).list
   const monsters = visible('notes').filter((n) => n.kind === 'monster').sort((a, b) => a.title.localeCompare(b.title))
   const missing = visible('characters').filter((c) => !tokens.some((t) => t.characterId === c.id))
   const rows = Math.floor(b.height / cellSize(b))
@@ -334,12 +337,12 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
     const n = Math.max(1, Math.min(20, Math.floor(Number(count) || 1)))
     const spot = spots()
     const monster = monsters.find((m) => m.id === from)
-    const size = SIZES[get('secrets', from)?.stats?.size ?? 'Medium']
+    const size = SIZES[monsterStats(from, official)?.size ?? 'Medium']
     for (let i = 0; i < n; i++) {
       const id = newId()
       const max = Math.max(0, Math.floor(Number(hp) || 0))
       put('tokens', { ...base, id, visibility: 'dm', characterId: '', name: `${name.trim() || 'Creature'}${n > 1 ? ` ${i + 1}` : ''}`, color: COLORS[(tokens.length + 2) % COLORS.length], size, image: monster?.portrait ?? '', ...(monster?.crop && { crop: monster.crop }), ...spot(size) })
-      if (max || monster) putSecret(id, { hp: max, maxHp: max, ...(monster && { monster: monster.id }) })
+      if (max || from) putSecret(id, { hp: max, maxHp: max, ...(from && { monster: from }) })
     }
     setName('')
     setFrom('')
@@ -349,11 +352,12 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
     <div className="add-token">
       {missing.map((c) => <button key={c.id} type="button" className="btn small" onClick={() => put('tokens', { ...base, id: newId(), visibility: 'party', characterId: c.id, name: c.name, color: c.color, ...spots()() })}><Icon name="plus" size={16} /> {c.name}</button>)}
       <form className="form" onSubmit={(e) => { e.preventDefault(); addCreatures() }}>
-        {monsters.length > 0 && (
-          <Field label="From your monsters" wide>{(f) => (
-            <select id={f} value={from} onChange={(e) => { const m = monsters.find((x) => x.id === e.target.value); setFrom(m?.id ?? ''); setName(m?.title ?? ''); setHp(m ? String(get('secrets', m.id)?.stats?.hp ?? '') : '') }}>
+        {(monsters.length > 0 || official.length > 0) && (
+          <Field label="Monster" wide>{(f) => (
+            <select id={f} value={from} onChange={(e) => { const m = [...monsters, ...official].find((x) => x.id === e.target.value); setFrom(m?.id ?? ''); setName(m?.title ?? ''); setHp(m ? String(monsterStats(m.id, official)?.hp ?? '') : '') }}>
               <option value="">None, type one below</option>
-              {monsters.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+              {monsters.length > 0 && <optgroup label="Yours">{monsters.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</optgroup>}
+              <optgroup label="Official">{official.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</optgroup>
             </select>
           )}</Field>
         )}
@@ -374,7 +378,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
   const [error, setError] = useState('')
   const hero = t.characterId ? get('characters', t.characterId) : undefined
   const secret = get('secrets', t.id)
-  const stats = dm ? get('secrets', secret?.monster ?? '')?.stats : undefined
+  const stats = monsterStats(secret?.monster ?? '', useOfficial(dm).list)
   const n = Math.max(0, Math.floor(Number(amount) || 0))
   const hurt = (sign: 1 | -1) => {
     if (hero) update('characters', hero.id, sign < 0 ? applyDamage(hero, n) : applyHealing(hero, n))

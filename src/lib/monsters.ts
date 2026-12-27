@@ -19,4 +19,5 @@ export const rating = (cr: string) => {
 }
 export const monsterProf = (s: MonsterStats) => Math.max(2, Math.ceil(rating(s.cr) / 4) + 1)
 export const monsterSave = (s: MonsterStats, a: Ability) => mod(s.abilities[a]) + (s.saves.includes(a) ? monsterProf(s) : 0)
-export const monsterLine = (s: MonsterStats) => [`${s.size}${s.type ? ` ${s.type}` : ' creature'}`, s.alignment].filter(Boolean).join(', ')
+export const monsterInitiative = (s: MonsterStats) => s.init ?? mod(s.abilities.dex)
+export const monsterLine = (s: MonsterStats) => [`${s.size}${s.orSize ? ` or ${s.orSize}` : ''}${s.type ? ` ${s.type}` : ' creature'}`, s.alignment].filter(Boolean).join(', ')

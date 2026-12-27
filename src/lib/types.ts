@@ -86,9 +86,13 @@ export interface MonsterAction {
 }
 export interface MonsterStats {
   size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan'
+  /** For creatures that can be one of two sizes. */
+  orSize?: string
   type: string
   alignment: string
   ac: number
+  /** Initiative bonus, when it isn't just the Dexterity modifier. */
+  init?: number
   hp: number
   hpDice: string
   speed: string
@@ -101,6 +105,7 @@ export interface MonsterStats {
   defenses: string
   senses: string
   languages: string
+  gear?: string
   actions: MonsterAction[]
 }
 
