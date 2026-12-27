@@ -8,6 +8,8 @@ A website for running a D&D campaign: session notes, world maps with markers, ch
 
 - **Notes:** session notes and lore pages in Markdown, subnotes under a main note, `[[Page title]]` links, search, and DM-only pages and sections.
 - **NPCs:** a page for each person with role, place, attitude, status, portrait and DM-only secrets.
+- **Monsters:** stat blocks with click-to-roll attacks, saves and checks. Players never receive the numbers. Add one to a battle map and its token gets its size, hit points and picture.
+- **Items:** a builder for magic items, potions and gear, with a button that puts an item on a character sheet.
 - **World maps:** upload a picture, place and drag markers, write notes on them, link them to pages or other maps, and choose who sees each one.
 - **Characters:** fifth edition sheets with rolls for checks, saves, attacks and damage, plus hit points, death saves, spell slots and inventory.
 - **D&D Beyond import:** reads the PDF that D&D Beyond exports. The file is read in the browser.

@@ -1,11 +1,14 @@
 import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { Icon, type IconName } from '../components/Icon'
+import { StatBlock } from '../components/StatBlock'
 import { PanZoom, type PanZoomHandle, type Point } from '../components/PanZoom'
 import { Avatar, Cropped, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
 import { useFullscreen } from '../lib/fullscreen'
+import { CENTERED } from '../lib/crop'
 import { gridFromName, saveImage, useImage } from '../lib/images'
+import { SIZES } from '../lib/monsters'
 import { rollFor } from '../lib/roller'
-import { applyDamage, applyHealing, CONDITIONS, initiative, newId } from '../lib/rules'
+import { applyDamage, applyHealing, CONDITIONS, initiative, mod, newId } from '../lib/rules'
 import { d20 } from '../lib/dice'
 import { go } from '../lib/router'
 import { editable, get, me, put, putSecret, remove, update, useStore, visible } from '../lib/store'
@@ -239,7 +242,7 @@ function Piece({ t, b, pz, on, turn, dim, still, onSelect }: { t: Token; b: Batt
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={() => !still && onSelect()} onKeyDown={key}
       aria-label={`${t.name}${can ? ', arrow keys move it' : ''}`}
     >
-      <span className="face">{url ? <Cropped url={url} crop={t.image ? undefined : hero?.crop} /> : initials}</span>
+      <span className="face">{url ? <Cropped url={url} crop={t.image ? t.crop : hero?.crop} /> : initials}</span>
       {max > 0 && <span className="hpbar"><i style={{ width: `${Math.min(100, (100 * hp) / max)}%` }} /></span>}
       {t.conditions.length > 0 && <span className="cond" title={t.conditions.join(', ')}>{t.conditions.length}</span>}
     </button>
@@ -262,7 +265,8 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
   const rollAll = () =>
     tokens.filter((t) => t.initiative === null).forEach((t) => {
       const hero = t.characterId ? get('characters', t.characterId) : undefined
-      const total = rollFor(t.name, 'Initiative', d20(hero ? initiative(hero) : 0))
+      const stats = get('secrets', get('secrets', t.id)?.monster ?? '')?.stats
+      const total = rollFor(t.name, 'Initiative', d20(hero ? initiative(hero) : stats ? mod(stats.abilities.dex) : 0), false, t.visibility === 'dm')
       update('tokens', t.id, { initiative: total })
     })
   return (
@@ -283,7 +287,7 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
           <li key={t.id} className={b.turn === t.id ? 'now' : ''} aria-current={b.turn === t.id ? 'step' : undefined}>
             <button type="button" onClick={() => onSelect(t)}>
               <b>{t.initiative ?? '–'}</b>
-              <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || get('characters', t.characterId)?.portrait || ''} crop={t.image ? undefined : get('characters', t.characterId)?.crop} size={36} />
+              <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || get('characters', t.characterId)?.portrait || ''} crop={t.image ? t.crop : get('characters', t.characterId)?.crop} size={36} />
               <span>{t.name}{t.conditions.length > 0 && <small>{t.conditions.join(', ')}</small>}</span>
               {t.visibility === 'dm' && <Icon name="hidden" size={16} />}
             </button>
@@ -307,13 +311,21 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
   const [name, setName] = useState('')
   const [hp, setHp] = useState('')
   const [count, setCount] = useState('1')
+  const [from, setFrom] = useState('')
+  const monsters = visible('notes').filter((n) => n.kind === 'monster').sort((a, b) => a.title.localeCompare(b.title))
   const missing = visible('characters').filter((c) => !tokens.some((t) => t.characterId === c.id))
   const rows = Math.floor(b.height / cellSize(b))
   /** First free square, starting from the top left. */
   const spots = () => {
-    const used = new Set(tokens.map((t) => `${Math.floor(t.col)},${Math.floor(t.row)}`))
-    return () => {
-      for (let r = 0; r < rows; r++) for (let c = 0; c < b.cols; c++) if (!used.has(`${c},${r}`)) { used.add(`${c},${r}`); return { col: c, row: r } }
+    const squares = (col: number, row: number, size: number) => Array.from({ length: Math.ceil(size) ** 2 }, (_, i) => `${Math.floor(col) + (i % Math.ceil(size))},${Math.floor(row) + Math.floor(i / Math.ceil(size))}`)
+    const used = new Set(tokens.flatMap((t) => squares(t.col, t.row, t.size)))
+    return (size = 1) => {
+      for (let r = 0; r + size <= rows; r++) for (let c = 0; c + size <= b.cols; c++) {
+        const wanted = squares(c, r, size)
+        if (wanted.some((k) => used.has(k))) continue
+        wanted.forEach((k) => used.add(k))
+        return { col: c, row: r }
+      }
       return { col: 0, row: 0 }
     }
   }
@@ -321,18 +333,30 @@ function AddToken({ b, tokens }: { b: Battle; tokens: Token[] }) {
   const addCreatures = () => {
     const n = Math.max(1, Math.min(20, Math.floor(Number(count) || 1)))
     const spot = spots()
+    const monster = monsters.find((m) => m.id === from)
+    const size = SIZES[get('secrets', from)?.stats?.size ?? 'Medium']
     for (let i = 0; i < n; i++) {
       const id = newId()
       const max = Math.max(0, Math.floor(Number(hp) || 0))
-      put('tokens', { ...base, id, visibility: 'dm', characterId: '', name: `${name.trim() || 'Creature'}${n > 1 ? ` ${i + 1}` : ''}`, color: COLORS[(tokens.length + 2) % COLORS.length], ...spot() })
-      if (max) putSecret(id, { hp: max, maxHp: max })
+      put('tokens', { ...base, id, visibility: 'dm', characterId: '', name: `${name.trim() || 'Creature'}${n > 1 ? ` ${i + 1}` : ''}`, color: COLORS[(tokens.length + 2) % COLORS.length], size, image: monster?.portrait ?? '', ...(monster?.crop && { crop: monster.crop }), ...spot(size) })
+      if (max || monster) putSecret(id, { hp: max, maxHp: max, ...(monster && { monster: monster.id }) })
     }
     setName('')
+    setFrom('')
+    setHp('')
   }
   return (
     <div className="add-token">
       {missing.map((c) => <button key={c.id} type="button" className="btn small" onClick={() => put('tokens', { ...base, id: newId(), visibility: 'party', characterId: c.id, name: c.name, color: c.color, ...spots()() })}><Icon name="plus" size={16} /> {c.name}</button>)}
       <form className="form" onSubmit={(e) => { e.preventDefault(); addCreatures() }}>
+        {monsters.length > 0 && (
+          <Field label="From your monsters" wide>{(f) => (
+            <select id={f} value={from} onChange={(e) => { const m = monsters.find((x) => x.id === e.target.value); setFrom(m?.id ?? ''); setName(m?.title ?? ''); setHp(m ? String(get('secrets', m.id)?.stats?.hp ?? '') : '') }}>
+              <option value="">None, type one below</option>
+              {monsters.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+            </select>
+          )}</Field>
+        )}
         <Field label="Creature" wide>{(f) => <input id={f} type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Goblin" />}</Field>
         <Field label="Hit points">{(f) => <input id={f} type="number" min={0} value={hp} onChange={(e) => setHp(e.target.value)} />}</Field>
         <Field label="How many">{(f) => <input id={f} type="number" min={1} max={20} value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
@@ -350,6 +374,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
   const [error, setError] = useState('')
   const hero = t.characterId ? get('characters', t.characterId) : undefined
   const secret = get('secrets', t.id)
+  const stats = dm ? get('secrets', secret?.monster ?? '')?.stats : undefined
   const n = Math.max(0, Math.floor(Number(amount) || 0))
   const hurt = (sign: 1 | -1) => {
     if (hero) update('characters', hero.id, sign < 0 ? applyDamage(hero, n) : applyHealing(hero, n))
@@ -360,7 +385,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
   return (
     <>
       <div className="panel-head">
-        <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || hero?.portrait || ''} crop={t.image ? undefined : hero?.crop} />
+        <Avatar name={t.name.replace(/^the /i, '')} color={t.color} image={t.image || hero?.portrait || ''} crop={t.image ? t.crop : hero?.crop} />
         <h2>{t.name}</h2>
         <IconButton icon="close" label="Back to turn order" onClick={onClose} />
       </div>
@@ -372,6 +397,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
           <button type="button" className="btn small" disabled={!n} onClick={() => hurt(1)}>Heal</button>
         </div>
       )}
+      {stats && <details open><summary>Stat block</summary><StatBlock name={t.name} stats={stats} hidden={t.visibility === 'dm'} /></details>}
       {hero && <a className="btn" href={`#character-${hero.id}`}>Open character sheet</a>}
       {t.conditions.length > 0 && !can && <p>{t.conditions.join(', ')}</p>}
       {can && (
@@ -395,7 +421,7 @@ function TokenPanel({ t, onClose }: { t: Token; onClose: () => void }) {
           </fieldset>
           {dm && (
             <div className="wide row">
-              <FileButton label="Picture" accept="image/*" onFile={(f) => saveImage(f, 500).then((i) => { update('tokens', t.id, { image: i.image }); setError('') }, (e) => setError(e.message))} />
+              <FileButton label="Picture" accept="image/*" onFile={(f) => saveImage(f, 500).then((i) => { update('tokens', t.id, { image: i.image, crop: CENTERED }); setError('') }, (e) => setError(e.message))} />
               <DeleteButton what="token" onDelete={() => { remove('tokens', t.id); onClose() }} />
             </div>
           )}

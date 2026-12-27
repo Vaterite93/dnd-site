@@ -36,11 +36,11 @@ export type Attitude = 'unknown' | 'friendly' | 'neutral' | 'hostile'
 export type Fate = 'alive' | 'missing' | 'dead'
 
 /**
- * A written page. NPCs are pages too, so links, search, sharing and the
+ * A written page. NPCs, monsters and items are pages too, so links, search, sharing and the
  * published database rules treat them like any other note.
  */
 export interface Note extends Doc {
-  kind: 'session' | 'lore' | 'npc'
+  kind: 'session' | 'lore' | 'npc' | 'monster' | 'item'
   title: string
   /** Session number; 0 for other pages. */
   number: number
@@ -48,7 +48,9 @@ export interface Note extends Doc {
   body: string
   /** Id of the main note this one sits under. */
   parent?: string
-  // Only NPCs have these.
+  /** Only items have this. A monster's numbers are in its secret. */
+  item?: ItemFacts
+  // Only NPCs have these, apart from the portrait.
   role?: string
   species?: string
   place?: string
@@ -67,6 +69,56 @@ export interface Secret extends Doc {
   body?: string
   hp?: number
   maxHp?: number
+  /** Stat block of a monster. */
+  stats?: MonsterStats
+  /** For a token: id of the monster it was made from. */
+  monster?: string
+}
+
+export interface MonsterAction {
+  id: string
+  group: 'trait' | 'action' | 'bonus' | 'reaction' | 'legendary'
+  name: string
+  /** Attack bonus; 0 when there is no attack roll. */
+  hit: number
+  damage: string
+  text: string
+}
+export interface MonsterStats {
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan'
+  type: string
+  alignment: string
+  ac: number
+  hp: number
+  hpDice: string
+  speed: string
+  /** Challenge rating, such as "1/4" or "5". */
+  cr: string
+  abilities: Record<Ability, number>
+  /** Abilities it is proficient in saving with. */
+  saves: Ability[]
+  skills: string
+  defenses: string
+  senses: string
+  languages: string
+  actions: MonsterAction[]
+}
+
+export interface ItemFacts {
+  type: string
+  /** '' for things that aren't magical. */
+  rarity: string
+  attunement: boolean
+  weight: string
+  value: string
+  /** Dice rolled when it is used, such as "2d4+2 healing". */
+  roll: string
+  /** Using it lowers the number carried. */
+  usedUp: boolean
+  // Weapons only.
+  ability: 'str' | 'dex' | 'finesse'
+  bonus: number
+  damage: string
 }
 
 export interface WorldMap extends Doc {
@@ -119,6 +171,7 @@ export interface Token extends Doc {
   size: number
   characterId: string
   image: string
+  crop?: Crop
   initiative: number | null
   conditions: string[]
 }
@@ -146,6 +199,10 @@ export interface Item {
   name: string
   qty: number
   weight: string
+  /** Id of the page in Items it was added from. */
+  from?: string
+  roll?: string
+  usedUp?: boolean
 }
 export interface Feature {
   id: string

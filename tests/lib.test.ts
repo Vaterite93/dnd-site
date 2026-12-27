@@ -6,6 +6,8 @@ import { canEdit, canSee } from '../src/lib/access'
 import { characterFromFields, damageExpr, readFields } from '../src/lib/ddb'
 import { parse, roll } from '../src/lib/dice'
 import { gridFromName } from '../src/lib/images'
+import { blankItem, giveItem } from '../src/lib/items'
+import { blankStats, monsterProf, monsterSave } from '../src/lib/monsters'
 import { linkWiki } from '../src/lib/markdown'
 import { applyDamage, blankCharacter, saveBonus, skillBonus } from '../src/lib/rules'
 import { branch, noteTree } from '../src/lib/tree'
@@ -153,4 +155,25 @@ it('groups subnotes under main notes without losing any', () => {
   const loop = noteTree([n('x', 'y'), n('y', 'x'), n('z', 'x')])
   expect(ids(loop.roots)).toEqual(['x', 'y'])
   expect(ids(loop.children('x'))).toEqual(['z'])
+})
+
+it('puts items on a sheet', () => {
+  const c = { ...blankCharacter('c', 'p'), level: 5 }
+  c.abilities.dex = 16
+  const sword = { id: 'n1', title: 'Moonblade', item: { ...blankItem(), type: 'Weapon', damage: '1d8 slashing', bonus: 1, ability: 'finesse' } } as Note
+  const once = { ...c, ...giveItem(c, sword) }
+  expect(once.attacks[0]).toMatchObject({ name: 'Moonblade', bonus: 7, damage: '1d8+4 slashing' })
+  const twice = { ...once, ...giveItem(once, sword, 2) }
+  expect(twice.items).toHaveLength(1)
+  expect(twice.items[0].qty).toBe(3)
+  expect(twice.attacks).toHaveLength(1)
+})
+
+it('works out monster numbers from the challenge rating', () => {
+  const s = { ...blankStats(), cr: '1/4', saves: ['con' as const] }
+  expect(monsterProf(s)).toBe(2)
+  expect(monsterProf({ ...s, cr: '5' })).toBe(3)
+  expect(monsterProf({ ...s, cr: '17' })).toBe(6)
+  expect(monsterSave(s, 'con')).toBe(2)
+  expect(monsterSave(s, 'dex')).toBe(0)
 })

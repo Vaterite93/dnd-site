@@ -5,11 +5,12 @@ import { PortraitButtons } from '../components/Portrait'
 import { Avatar, DeleteButton, Field, IconButton, Markdown, NumberInput, TextInput } from '../components/ui'
 import { damageExpr } from '../lib/ddb'
 import { d20, signed } from '../lib/dice'
+import { giveItem } from '../lib/items'
 import { rollFor } from '../lib/roller'
 import { ABILITIES, abilityMod, applyDamage, applyHealing, hitDiceTotal, initiative, longRest, newId, passive, profBonus, saveBonus, SKILLS, skillBonus, spellAttack, spellDC } from '../lib/rules'
 import { go } from '../lib/router'
 import { editable, remove, update, useStore, visible } from '../lib/store'
-import type { Ability, Character, Prof } from '../lib/types'
+import type { Ability, Character, Item, Prof } from '../lib/types'
 
 type Save = (patch: Partial<Character>) => void
 interface Part { c: Character; save: Save; edit: boolean; can: boolean }
@@ -280,8 +281,14 @@ function Spells(p: Part) {
 }
 
 function Inventory(p: Part) {
-  const { c, save, edit } = p
+  const { c, save, edit, can } = p
   const l = useList(p, 'items')
+  const pages = visible('notes').filter((n) => n.kind === 'item').sort((a, b) => a.title.localeCompare(b.title))
+  const spend = (i: Item) => {
+    const dice = damageExpr(i.roll ?? '')
+    if (dice) rollFor(c.name, i.name, dice)
+    if (i.usedUp) l.change(i.id, { qty: Math.max(0, i.qty - 1) })
+  }
   return (
     <>
       <div className="coins">
@@ -299,11 +306,23 @@ function Inventory(p: Part) {
               <IconButton icon="trash" label={`Remove ${i.name}`} onClick={() => l.drop(i.id)} />
             </li>
           ) : (
-            <li key={i.id}><div><strong>{i.name}</strong><small>{i.weight}</small></div><span>× {i.qty}</span></li>
+            <li key={i.id} className={i.qty ? '' : 'faded'}>
+              <div><strong>{pages.some((n) => n.id === i.from) ? <a href={`#item-${i.from}`}>{i.name}</a> : i.name}</strong><small>{i.weight}</small></div>
+              <span className="row">
+                {can && (i.usedUp || damageExpr(i.roll ?? '')) && <button type="button" className="roll" disabled={!i.qty} aria-label={`Use ${i.name}`} onClick={() => spend(i)}>{i.usedUp ? 'Use' : 'Roll'}{i.roll && ` ${i.roll}`}</button>}
+                <span>× {i.qty}</span>
+              </span>
+            </li>
           ),
         )}
       </ul>
       {!c.items.length && !edit && <p className="hint">Nothing carried yet.</p>}
+      {can && pages.length > 0 && (
+        <select id="add-item" aria-label="Add an item from the Items page" value="" onChange={(e) => { const n = pages.find((x) => x.id === e.target.value); if (n) save(giveItem(c, n)) }}>
+          <option value="">Add from Items…</option>
+          {pages.map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}
+        </select>
+      )}
       {edit && <button type="button" className="btn small" onClick={() => l.add({ name: 'New item', qty: 1, weight: '' })}><Icon name="plus" size={16} /> Item</button>}
     </>
   )

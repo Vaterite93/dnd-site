@@ -1,6 +1,7 @@
 import { blankCharacter } from './rules'
 import type { Change } from './backend'
-import type { Ability, Character, CollectionName, Collections, MarkerIcon, Prof, Visibility } from './types'
+import { blankItem } from './items'
+import type { Ability, Character, CollectionName, Collections, ItemFacts, MarkerIcon, Prof, Visibility } from './types'
 
 /*
  * Made-up sample campaign. This repository is public, so real campaign notes,
@@ -67,6 +68,20 @@ The wagon driver swore the coast had *four* lights last night. The party could o
   npc('tolly', 'Old Tolly', { role: 'rope seller', species: 'Gnome', place: "Gull's Rest docks", attitude: 'neutral', fate: 'alive' }, 'Sells rope and rumors. The rope is better.')
   npc('edda', 'Edda Marsh', { role: 'lighthouse keeper', species: 'Human', place: "Last seen at Gull's Rest", attitude: 'unknown', fate: 'missing' }, "Keeper of the oldest light on the coast. She has been missing for nine days, and her logbook ends mid-sentence.")
   npc('cantor', 'The Cantor', { role: 'leader of the Salt Choir', species: 'Elf', place: 'Choir Rock', attitude: 'hostile', fate: 'alive', visibility: 'dm' }, 'Speaks softly and never blinks near the sea. Leads [[The Salt Choir]].', 'Wants the last light out before the new moon.')
+
+  add('notes', { id: 'drowned', visibility: 'dm', kind: 'monster', number: 0, date: '', title: 'Drowned lamplighter', body: 'Bloated, barnacled and dressed in a lamplighter\'s coat. It hums the same four notes as the bells.' })
+  add('secrets', { id: 'drowned', visibility: 'dm', body: 'Will not enter the light of a lit lantern unless ordered to.', stats: {
+    size: 'Medium', type: 'undead', alignment: 'neutral evil', ac: 12, hp: 22, hpDice: '4d8+4', speed: '20 ft., swim 40 ft.', cr: '1/2',
+    abilities: { str: 15, dex: 10, con: 13, int: 7, wis: 10, cha: 6 }, saves: ['con'], skills: 'Stealth +2', defenses: 'Resists cold. Immune to poison.', senses: 'Darkvision 60 ft.', languages: 'Understands Common', actions: [
+      { id: 'd1', group: 'trait', name: 'Waterlogged', hit: 0, damage: '', text: 'Fire damage it takes is halved while it stands in water.' },
+      { id: 'd2', group: 'action', name: 'Rusted hook', hit: 4, damage: '1d8+2 slashing', text: 'Melee, reach 5 ft.' },
+      { id: 'd3', group: 'reaction', name: 'Drag under', hit: 0, damage: '', text: 'When a creature within 5 ft. falls prone in water, it moves the creature 10 ft. deeper.' },
+    ] } })
+  const item = (id: string, title: string, facts: Partial<ItemFacts>, body: string, extra: Partial<Collections['notes']> = {}) =>
+    add('notes', { id, kind: 'item', number: 0, date: '', title, body, item: { ...blankItem(), ...facts }, ...extra })
+  item('tonic', 'Lamp oil tonic', { type: 'Potion', rarity: 'Common', weight: '1 lb.', value: '40 gp', roll: '2d4+2 healing', usedUp: true }, 'Glows faintly and tastes exactly as it sounds. Drink it to regain hit points.')
+  item('cutlass', "Keeper's cutlass", { type: 'Weapon', rarity: 'Uncommon', weight: '3 lb.', damage: '1d6 slashing', bonus: 1, ability: 'finesse' }, 'The blade gives off dim light for 5 feet whenever a lighthouse is in sight.')
+  item('bell', 'Bell of the deep', { type: 'Wondrous item', rarity: 'Rare', attunement: true, weight: '2 lb.' }, 'Rings without a sound. Everyone who should have heard it feels cold.', { visibility: 'dm' })
 
   add('maps', { id: 'coast', name: 'The Lantern Coast', image: 'builtin:coast', width: 2000, height: 1300 })
   const marker = (id: string, x: number, y: number, icon: MarkerIcon, title: string, body: string, extra: Partial<Collections['markers']> = {}) =>
@@ -143,7 +158,7 @@ The wagon driver swore the coast had *four* lights last night. The party could o
   token('t5', 'Drowned one', '#4a6b3a', 19, 6, 11, { visibility: 'dm' })
   token('t6', 'Drowned two', '#4a6b3a', 21, 9, 11, { visibility: 'dm' })
   add('secrets', { id: 't4', visibility: 'dm', hp: 58, maxHp: 58 })
-  add('secrets', { id: 't5', visibility: 'dm', hp: 22, maxHp: 22 })
-  add('secrets', { id: 't6', visibility: 'dm', hp: 22, maxHp: 22 })
+  add('secrets', { id: 't5', visibility: 'dm', hp: 22, maxHp: 22, monster: 'drowned' })
+  add('secrets', { id: 't6', visibility: 'dm', hp: 22, maxHp: 22, monster: 'drowned' })
   return out
 }

@@ -246,6 +246,33 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .npc .prose { font-size: 19px; }
 .places-row { margin-top: 20px; }
 
+.statblock { display: grid; gap: 16px; padding: 18px; border-radius: 8px; background: var(--raised); }
+.npc .prose + .statblock { margin-top: 22px; }
+.stat-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.stat-line b { font-size: 21px; }
+.scores { width: 100%; max-width: 460px; border-collapse: collapse; }
+.scores th, .scores td { padding: 3px 8px 3px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.scores tbody th { font-weight: 500; }
+.scores .roll { min-width: 50px; }
+.statblock dl, .facts { display: grid; gap: 4px; }
+.statblock dl div, .facts div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.statblock dt, .facts dt { font-weight: 700; }
+.facts { margin: 18px 0; }
+.deed { display: grid; gap: 6px; padding: 8px 0; }
+.panel .statblock { padding: 12px; }
+.score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.score-grid label { font-size: 16px; }
+.deeds .list-head { margin-bottom: 6px; }
+.deed-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.deed-form > textarea, .hit { grid-column: 1 / -1; }
+.hit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.hit label { display: flex; align-items: center; gap: 8px; }
+.hit input { flex: 1 1 200px; width: auto; }
+.hit input[type='number'] { flex: none; width: 76px; }
+.give { display: grid; gap: 10px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); }
+.give select { flex: 0 1 240px; width: auto; }
+.give input { width: 80px; }
+
 .sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 20px; }
 .sheet-head .who { flex: 1 1 260px; }
 .card { background: var(--raised); border-radius: 8px; padding: 18px; }
@@ -378,9 +405,9 @@ dialog .form { margin-bottom: 16px; }
   .app, .app.with-dice { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .nav { display: contents; }
   .brand { grid-row: 1; display: none; }
-  .nav ul { grid-row: 3; display: flex; justify-content: space-between; background: var(--nav); padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  .nav ul { grid-row: 3; display: flex; overflow-x: auto; background: var(--nav); padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
   .nav li { flex: 1 1 auto; }
-  .nav li a, .nav li button { flex-direction: column; gap: 1px; justify-content: center; padding: 5px 0; font-size: 13px; min-height: 50px; }
+  .nav li a, .nav li button { flex-direction: column; gap: 1px; justify-content: center; padding: 5px 8px; font-size: 13px; min-height: 50px; }
   .nav-foot { grid-row: 1; margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: var(--nav); color: #fff; }
   .nav-foot a { width: auto; min-height: 42px; order: 3; margin-left: auto; font-size: 16px; }
   .nav-foot label { padding: 0; white-space: nowrap; }

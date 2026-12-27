@@ -12,7 +12,7 @@ export function Notes({ id }: { id: string }) {
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState('')
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
-  const all = visible('notes').filter((n) => n.kind !== 'npc')
+  const all = visible('notes').filter((n) => n.kind === 'session' || n.kind === 'lore')
   const q = search.trim().toLowerCase()
   const match = all.filter((n) => !q || `${n.title} ${n.body} ${me.role === 'dm' ? get('secrets', n.id)?.body ?? '' : ''}`.toLowerCase().includes(q))
   const tree = noteTree(all)
