@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
+import { ImportMonsters } from '../components/ImportMonsters'
 import { PortraitButtons } from '../components/Portrait'
 import { StatBlock } from '../components/StatBlock'
 import { Avatar, DeleteButton, DmTag, Empty, Field, IconButton, Markdown, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
@@ -24,6 +25,7 @@ export function Monsters({ id }: { id: string }) {
   const official = useOfficial(dm)
   /** The monster made a moment ago opens ready to fill in. */
   const [fresh, setFresh] = useState('')
+  const [importing, setImporting] = useState(false)
   const all = visible('notes').filter((n) => n.kind === 'monster')
   /** Opens a new monster, and clears the filters so it isn't hidden from the list afterwards. */
   const show = (nid: string) => {
@@ -67,8 +69,10 @@ export function Monsters({ id }: { id: string }) {
     <div className="page">
       <header className="page-head">
         <h1>Monsters</h1>
+        {dm && <button type="button" className="btn" onClick={() => setImporting(true)}><Icon name="upload" size={18} /> Import</button>}
         {dm && <button type="button" className="btn primary" onClick={() => create()}><Icon name="plus" size={18} /> New monster</button>}
       </header>
+      {importing && <ImportMonsters existing={all.map((n) => n.title)} onClose={() => setImporting(false)} onDone={() => { setImporting(false); setSearch(''); setLevel('') }} />}
       {(all.length > 0 || dm) && (
         <div className="filters">
           <input type="search" id="monster-search" placeholder="Search by name or type" aria-label="Search monsters" value={search} onChange={(e) => setSearch(e.target.value)} />
