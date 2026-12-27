@@ -9,11 +9,13 @@ import { Characters } from './pages/Characters'
 import { Home } from './pages/Home'
 import { Maps } from './pages/Maps'
 import { Notes } from './pages/Notes'
+import { Npcs } from './pages/Npcs'
 import { SettingsPage } from './pages/Settings'
 
 const NAV: { page: string; also: string; label: string; icon: IconName }[] = [
   { page: 'home', also: 'home', label: 'Home', icon: 'home' },
   { page: 'notes', also: 'note', label: 'Notes', icon: 'book' },
+  { page: 'npcs', also: 'npc', label: 'NPCs', icon: 'mask' },
   { page: 'maps', also: 'map', label: 'Maps', icon: 'map' },
   { page: 'characters', also: 'character', label: 'Characters', icon: 'people' },
   { page: 'battles', also: 'battle', label: 'Battle', icon: 'swords' },
@@ -22,14 +24,17 @@ const NAV: { page: string; also: string; label: string; icon: IconName }[] = [
 export function App() {
   const { me, persistent, error, cloud, account } = useStore()
   const isDm = !cloud || account?.role === 'dm'
-  const { page, id } = useRoute()
+  const route = useRoute()
+  const id = route.id
+  // Links between pages say #note-..., also when the page is an NPC.
+  const page = route.page === 'note' && get('notes', id)?.kind === 'npc' ? 'npc' : route.page
   const [dice, setDice] = useState(false)
   const name = get('campaign', 'main')?.name ?? 'Campaign'
   useEffect(() => { document.title = name }, [name])
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page, id])
 
   const view = {
-    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
+    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
     characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" />, battle: <Battles id={id} />, campaign: <SettingsPage />,
   }[page] ?? <Home />
   return (

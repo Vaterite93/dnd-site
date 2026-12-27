@@ -10,14 +10,14 @@ export function Notes({ id }: { id: string }) {
   const { me } = useStore()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState('')
-  const all = visible('notes')
+  const all = visible('notes').filter((n) => n.kind !== 'npc')
   const q = search.trim().toLowerCase()
   const match = all.filter((n) => !q || `${n.title} ${n.body} ${me.role === 'dm' ? get('secrets', n.id)?.body ?? '' : ''}`.toLowerCase().includes(q))
   const sessions = match.filter((n) => n.kind === 'session').sort((a, b) => b.number - a.number)
   const lore = match.filter((n) => n.kind === 'lore').sort((a, b) => a.title.localeCompare(b.title))
   const note = id ? all.find((n) => n.id === id) : undefined
 
-  const create = (kind: Note['kind']) => {
+  const create = (kind: 'session' | 'lore') => {
     const nid = newId()
     const number = kind === 'session' ? Math.max(0, ...all.filter((n) => n.kind === 'session').map((n) => n.number)) + 1 : 0
     // DM notes start hidden, so nothing is revealed by accident.
