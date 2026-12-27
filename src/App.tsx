@@ -7,7 +7,9 @@ import { get, setMe, useStore, visible } from './lib/store'
 import { Battles } from './pages/Battles'
 import { Characters } from './pages/Characters'
 import { Home } from './pages/Home'
+import { Items } from './pages/Items'
 import { Maps } from './pages/Maps'
+import { Monsters } from './pages/Monsters'
 import { Notes } from './pages/Notes'
 import { Npcs } from './pages/Npcs'
 import { SettingsPage } from './pages/Settings'
@@ -16,6 +18,8 @@ const NAV: { page: string; also: string; label: string; icon: IconName }[] = [
   { page: 'home', also: 'home', label: 'Home', icon: 'home' },
   { page: 'notes', also: 'note', label: 'Notes', icon: 'book' },
   { page: 'npcs', also: 'npc', label: 'NPCs', icon: 'mask' },
+  { page: 'monsters', also: 'monster', label: 'Monsters', icon: 'claw' },
+  { page: 'items', also: 'item', label: 'Items', icon: 'flask' },
   { page: 'maps', also: 'map', label: 'Maps', icon: 'map' },
   { page: 'characters', also: 'character', label: 'Characters', icon: 'people' },
   { page: 'battles', also: 'battle', label: 'Battle', icon: 'swords' },
@@ -26,16 +30,19 @@ export function App() {
   const isDm = !cloud || account?.role === 'dm'
   const route = useRoute()
   const id = route.id
-  // Links between pages say #note-..., also when the page is an NPC.
-  const page = route.page === 'note' && get('notes', id)?.kind === 'npc' ? 'npc' : route.page
+  // Links between pages say #note-..., also when the page is an NPC, monster or item.
+  const kind = route.page === 'note' ? get('notes', id)?.kind : undefined
+  const page = kind === 'npc' || kind === 'monster' || kind === 'item' ? kind : route.page
   const [dice, setDice] = useState(false)
   const toggleDice = () => setDice((d) => !d)
   const name = get('campaign', 'main')?.name ?? 'Campaign'
   useEffect(() => { document.title = name }, [name])
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page, id])
+  // On a phone the menu is wider than the screen.
+  useEffect(() => { document.querySelector('.nav ul [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [page])
 
   const view = {
-    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
+    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, monsters: <Monsters id="" />, monster: <Monsters id={id} />, items: <Items id="" />, item: <Items id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
     characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" onDice={toggleDice} />, battle: <Battles id={id} onDice={toggleDice} />, campaign: <SettingsPage />,
   }[page] ?? <Home />
   return (

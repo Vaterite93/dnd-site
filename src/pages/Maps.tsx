@@ -192,7 +192,7 @@ function MarkerPanel({ marker: m, editing, setEditing, onClose }: { marker: Mark
           {m.body ? <Markdown text={m.body} /> : <p className="hint">No note on this marker yet.</p>}
           {dm && secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
           <div className="row">
-            {note && <a className="btn" href={`#note-${note.id}`}><Icon name={note.kind === 'npc' ? 'mask' : 'book'} size={18} /> {note.title}</a>}
+            {note && <a className="btn" href={`#note-${note.id}`}><Icon name={({ npc: 'mask', monster: 'claw', item: 'flask', session: 'book', lore: 'book' } as const)[note.kind]} size={18} /> {note.title}</a>}
             {sub && <a className="btn" href={`#map-${sub.id}`}><Icon name="map" size={18} /> {sub.name}</a>}
           </div>
         </>

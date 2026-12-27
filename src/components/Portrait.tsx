@@ -8,7 +8,7 @@ import { Icon } from './Icon'
 const SIZE = 260
 
 /** Buttons to upload a portrait and to choose which part of it shows. */
-export function PortraitButtons({ image, crop, onSave }: { image: string; crop?: Crop; onSave: (patch: { portrait?: string; crop: Crop }) => void }) {
+export function PortraitButtons({ what = 'portrait', image, crop, onSave }: { what?: 'portrait' | 'picture'; image: string; crop?: Crop; onSave: (patch: { portrait?: string; crop: Crop }) => void }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   const upload = async (file: File) => {
@@ -22,15 +22,15 @@ export function PortraitButtons({ image, crop, onSave }: { image: string; crop?:
   }
   return (
     <>
-      <FileButton label={image ? 'New portrait' : 'Portrait'} accept="image/*" onFile={upload} />
-      {image && <button type="button" className="btn" onClick={() => setOpen(true)}><Icon name="fit" size={18} /> Adjust portrait</button>}
+      <FileButton label={image ? `New ${what}` : what[0].toUpperCase() + what.slice(1)} accept="image/*" onFile={upload} />
+      {image && <button type="button" className="btn" onClick={() => setOpen(true)}><Icon name="fit" size={18} /> Adjust {what}</button>}
       {error && <p className="error" role="alert">{error}</p>}
-      {open && image && <Adjust key={image} image={image} start={crop ?? CENTERED} onClose={() => setOpen(false)} onSave={(c) => { onSave({ crop: c }); setOpen(false) }} />}
+      {open && image && <Adjust key={image} what={what} image={image} start={crop ?? CENTERED} onClose={() => setOpen(false)} onSave={(c) => { onSave({ crop: c }); setOpen(false) }} />}
     </>
   )
 }
 
-function Adjust({ image, start, onSave, onClose }: { image: string; start: Crop; onSave: (c: Crop) => void; onClose: () => void }) {
+function Adjust({ what, image, start, onSave, onClose }: { what: string; image: string; start: Crop; onSave: (c: Crop) => void; onClose: () => void }) {
   const url = useImage(image)
   const [crop, setCrop] = useState(start)
   /** Width divided by height, needed to turn a drag into a position. */
@@ -77,10 +77,10 @@ function Adjust({ image, start, onSave, onClose }: { image: string; start: Crop;
     setCrop((c) => panCrop(c, step[0], step[1], SIZE, ratio))
   }
   return (
-    <Dialog title="Adjust portrait" onClose={onClose}>
+    <Dialog title={`Adjust ${what}`} onClose={onClose}>
       <div className="adjust">
         <div
-          ref={frame} className="adjust-frame" style={{ width: SIZE, height: SIZE }} tabIndex={0} role="group" aria-label="Portrait. Drag it or use the arrow keys to move it."
+          ref={frame} className="adjust-frame" style={{ width: SIZE, height: SIZE }} tabIndex={0} role="group" aria-label="Preview. Drag it or use the arrow keys to move it."
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
         >
           {url && <Cropped url={url} crop={crop} />}

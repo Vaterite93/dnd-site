@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { canEdit, canSee } from './access'
 import { NAMES, type Backend, type Change } from './backend'
 import { seed } from './seed'
-import type { CollectionName, Collections, User } from './types'
+import type { CollectionName, Collections, Doc, Secret, User } from './types'
 
 const MAX_ROLLS = 200
 
@@ -185,7 +185,7 @@ export function update<C extends CollectionName>(c: C, id: string, patch: Partia
 }
 
 /** Saves DM-only details about another document, creating them when needed. */
-export function putSecret(id: string, patch: { body?: string; hp?: number; maxHp?: number }) {
+export function putSecret(id: string, patch: Partial<Omit<Secret, keyof Doc>>) {
   put('secrets', { visibility: 'dm', by: me().id, updated: 0, ...get('secrets', id), ...patch, id })
 }
 
