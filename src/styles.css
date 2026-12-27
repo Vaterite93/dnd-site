@@ -142,6 +142,16 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .note-list a:hover { background: var(--bg); }
 .note-list a[aria-current] { background: var(--lapis); color: var(--on-lapis); }
 .note-list b { display: inline-block; min-width: 18px; }
+.note-list small { display: block; opacity: .8; }
+.note-list .note-list { margin-left: 12px; padding-left: 6px; border-left: 2px solid var(--line); }
+.note-row { display: flex; align-items: center; }
+.note-row a { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fold .icon { transition: transform .15s; }
+.fold.open .icon { transform: rotate(90deg); }
+.fold:hover { background: var(--bg); }
+.subnotes { margin-top: 36px; padding-top: 6px; border-top: 1px solid var(--line); }
+.subnotes .note-list { margin-top: 8px; }
+.subnotes .note-list a:hover { background: var(--raised); }
 .detail { padding: 30px clamp(16px, 4vw, 56px) 60px; }
 .note { max-width: 780px; }
 .note h1 { margin: 4px 0 20px; }
