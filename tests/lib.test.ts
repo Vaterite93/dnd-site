@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { canEdit, canSee } from '../src/lib/access'
 import { characterFromFields, damageExpr, readFields } from '../src/lib/ddb'
 import { parse, roll } from '../src/lib/dice'
-import { gridFromName } from '../src/lib/images'
+import { gridFromName, tooBig } from '../src/lib/images'
 import { blankItem, giveItem } from '../src/lib/items'
 import { blankStats, monsterProf, monsterSave } from '../src/lib/monsters'
 import { linkWiki } from '../src/lib/markdown'
@@ -187,4 +187,12 @@ it('ships a complete set of official monsters', () => {
     expect(Math.floor((n * (sides + 1)) / 2 + extra), title).toBe(stats.hp)
     for (const a of stats.actions) if (a.hit) expect(a.text, `${title}: ${a.name}`).toContain(`+${a.hit}`)
   }
+})
+
+describe('picture size limit', () => {
+  it('allows 35 MB and refuses anything above it', () => {
+    const limit = 35 * 1024 * 1024
+    expect(tooBig(limit)).toBe('')
+    expect(tooBig(limit + 1)).toContain('35.1 MB')
+  })
 })
