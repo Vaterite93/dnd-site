@@ -46,6 +46,8 @@ export interface Note extends Doc {
   number: number
   date: string
   body: string
+  /** Id of the main note this one sits under. */
+  parent?: string
   // Only NPCs have these.
   role?: string
   species?: string

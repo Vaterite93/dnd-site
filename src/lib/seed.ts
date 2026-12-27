@@ -54,6 +54,8 @@ The wagon driver swore the coast had *four* lights last night. The party could o
 **Known people**
 - [[Harbormaster Bryn]], tired and generous
 - [[Old Tolly]], who sells rope and rumors` })
+  add('notes', { id: 'oar', parent: 'gulls', kind: 'lore', number: 0, date: '', title: 'The Split Oar', body: 'The only inn in town. The stew is always fish, and the rooms above the kitchen are the warm ones.' })
+  add('notes', { id: 'cellar', parent: 'oar', visibility: 'dm', kind: 'lore', number: 0, date: '', title: 'The cellar', body: 'A bricked-up tunnel leads down to the [[Drowned Crypt]].' })
   add('notes', { id: 'cryptlore', kind: 'lore', number: 0, date: '', title: 'Drowned Crypt', body: `Burial place of the first lamplighters, flooded two centuries ago. The entrance is a stair behind the chapel in [[Gull's Rest]].` })
   add('notes', { id: 'choir', visibility: 'dm', kind: 'lore', number: 0, date: '', title: 'The Salt Choir', body: 'The cult behind the bells. They believe the lighthouses keep a drowned god asleep, and they are right.' })
 

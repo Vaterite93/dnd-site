@@ -8,7 +8,9 @@ import { parse, roll } from '../src/lib/dice'
 import { gridFromName } from '../src/lib/images'
 import { linkWiki } from '../src/lib/markdown'
 import { applyDamage, blankCharacter, saveBonus, skillBonus } from '../src/lib/rules'
+import { branch, noteTree } from '../src/lib/tree'
 import { seed } from '../src/lib/seed'
+import type { Note } from '../src/lib/types'
 
 const queue = (...v: number[]) => () => v.shift()!
 
@@ -138,4 +140,17 @@ it('portrait framing moves with the drag and never leaves the picture', () => {
   expect(panCrop(zoomed, 0, 10, 100, 1)).toEqual({ x: 0.5, y: 0.4, zoom: 2 })
   expect(zoomCrop(CENTERED, 0.2).zoom).toBe(1)
   expect(zoomCrop(CENTERED, 99).zoom).toBe(5)
+})
+
+it('groups subnotes under main notes without losing any', () => {
+  const n = (id: string, parent = '') => ({ id, parent, title: id, number: 0 }) as Note
+  const ids = (list: Note[]) => list.map((x) => x.id)
+  const tree = noteTree([n('b'), n('a10', 'a'), n('a'), n('a2', 'a'), n('deep', 'a2'), n('lost', 'gone')])
+  expect(ids(tree.roots)).toEqual(['b', 'a', 'lost'])
+  expect(ids(tree.children('a'))).toEqual(['a2', 'a10'])
+  expect([...branch(tree, 'a')].sort()).toEqual(['a', 'a10', 'a2', 'deep'])
+  // A loop falls back to the top level, and what hangs below it stays in place.
+  const loop = noteTree([n('x', 'y'), n('y', 'x'), n('z', 'x')])
+  expect(ids(loop.roots)).toEqual(['x', 'y'])
+  expect(ids(loop.children('x'))).toEqual(['z'])
 })
