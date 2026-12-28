@@ -10,8 +10,10 @@ import { gridFromName, tooBig } from '../src/lib/images'
 import { blankItem, giveItem } from '../src/lib/items'
 import { readAttack, readMonsters } from '../src/lib/monster-import'
 import { blankStats, monsterProf, monsterSave } from '../src/lib/monsters'
+import { linkedFrom, linkTo, renameLinks, resolve, suggest, targetOf } from '../src/lib/links'
 import { linkWiki } from '../src/lib/markdown'
 import { applyDamage, blankCharacter, saveBonus, skillBonus } from '../src/lib/rules'
+import { get, put, putSecret, setMe, update } from '../src/lib/store'
 import { branch, noteTree } from '../src/lib/tree'
 import { seed } from '../src/lib/seed'
 import type { Note } from '../src/lib/types'
@@ -79,8 +81,8 @@ describe('helpers', () => {
     expect(gridFromName('Crypt 20x30 gridless.png', 3000, 2000)).toBe(30)
   })
   it('links only pages the reader can see, and escapes the label', () => {
-    const find = (t: string) => (t === 'town' ? 'x1' : null)
-    expect(linkWiki('[[Town|the town]] [[Secret]] [[a<b]]', find)).toBe('<a href="#note-x1">the town</a> Secret a&#60;b')
+    const find = (t: string) => (t === 'Town' ? 'npc-x1' : null)
+    expect(linkWiki('[[Town|the town]] [[Secret]] [[a<b]]', find)).toBe('<a href="#npc-x1">the town</a> Secret a&#60;b')
   })
   it('finds the dice in a damage entry', () => {
     expect(damageExpr('1d8+3 Slashing')).toBe('1d8+3')
@@ -262,5 +264,49 @@ Weakest first.
   })
   it('finds nothing in ordinary notes', async () => {
     expect(await readMonsters('# Session 3\n\nMedium armor, heavy rain.\nThe party went north.')).toEqual([])
+  })
+})
+
+describe('links between pages', () => {
+  const doc = { by: 'dm', updated: 0, visibility: 'party' as const }
+  const note = (id: string, kind: Note['kind'], title: string, body = '', more = {}) => put('notes', { ...doc, id, kind, title, body, number: 0, date: '', ...more })
+  put('users', { ...doc, id: 'dm', name: 'DM', role: 'dm' })
+  put('users', { ...doc, id: 'ann', name: 'Ann', role: 'player' })
+  note('n1', 'lore', 'Harbor', 'Ask [[Bryn]] about the [[Old Crypt|crypt]].')
+  note('p1', 'npc', 'Bryn', 'Fears [[grub]].')
+  note('p2', 'npc', 'Bryn')
+  note('m1', 'monster', 'Grub', '', { visibility: 'dm' })
+  putSecret('m1', { body: 'Serves [[Bryn]].' })
+  put('battles', { ...doc, id: 'b1', name: 'Old Crypt', body: 'Below the [[Harbor]].', image: '', width: 1, height: 1, cols: 5, offsetX: 0, offsetY: 0, showGrid: true, feet: 5, fog: false, revealed: [], round: 1, turn: '' })
+  put('maps', { ...doc, id: 'w1', name: 'World', image: '', width: 1, height: 1 })
+  put('markers', { ...doc, id: 'k1', mapId: 'w1', x: 0, y: 0, icon: 'cave', title: 'Stairs', body: '', linkNote: 'battle-b1', linkMap: '' })
+  const from = (ref: string) => linkedFrom(ref).map((t) => t.ref)
+
+  it('finds pages of every kind, by name or address', () => {
+    expect(['harbor', ' Grub ', 'Old Crypt', 'World', 'Stairs', 'npc-p2'].map((x) => resolve(x)?.ref)).toEqual(['note-n1', 'monster-m1', 'battle-b1', 'map-w1', 'marker-k1', 'npc-p2'])
+    expect(resolve('Nowhere')).toBeUndefined()
+    expect(suggest('cry').map((t) => t.ref)).toEqual(['battle-b1'])
+  })
+  it('links by address when two pages share a name', () => {
+    expect(linkTo(targetOf('npc-p1')!)).toBe('[[Bryn]]')
+    expect(linkTo(targetOf('npc-p2')!)).toBe('[[npc-p2|Bryn]]')
+  })
+  it('lists what links to a page, and keeps hidden pages from players', () => {
+    expect(from('npc-p1')).toEqual(['monster-m1', 'note-n1'])
+    expect(from('battle-b1')).toEqual(['note-n1', 'marker-k1'])
+    expect(from('monster-m1')).toEqual(['npc-p1'])
+    setMe('ann')
+    expect(from('npc-p1')).toEqual(['note-n1'])
+    expect(resolve('Grub')).toBeUndefined()
+    expect(suggest('grub')).toEqual([])
+    setMe('dm')
+  })
+  it('follows a page to its new name', () => {
+    update('battles', 'b1', { name: 'New Crypt' })
+    renameLinks('Old Crypt', 'battle-b1')
+    update('notes', 'p1', { title: 'Bryn the Bold' })
+    renameLinks('Bryn', 'npc-p1')
+    expect(get('notes', 'n1')!.body).toBe('Ask [[Bryn the Bold]] about the [[New Crypt|crypt]].')
+    expect(get('secrets', 'm1')!.body).toBe('Serves [[Bryn the Bold]].')
   })
 })

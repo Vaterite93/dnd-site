@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useImage } from '../lib/images'
 import { toHtml } from '../lib/markdown'
-import { visible } from '../lib/store'
+import { resolve } from '../lib/links'
+import { useOfficial } from '../lib/srd'
+import { useStore } from '../lib/store'
 import type { Crop, Visibility } from '../lib/types'
 import { Icon, type IconName } from './Icon'
+import { LinkTextarea } from './Links'
 
 export function IconButton({ icon, label, onClick, active, className = '' }: { icon: IconName; label: string; onClick: () => void; active?: boolean; className?: string }) {
   return (
@@ -63,7 +66,7 @@ export function Field({ label, children, wide }: { label: string; children: (id:
 }
 
 /** Text input that saves shortly after typing stops, when you leave it, and when the page closes. */
-export function TextInput({ value, onSave, id, multiline, label, placeholder, rows = 4 }: { value: string; onSave: (v: string) => void; id?: string; multiline?: boolean; label?: string; placeholder?: string; rows?: number }) {
+export function TextInput({ value, onSave, id, multiline, plain, label, placeholder, rows = 4 }: { value: string; onSave: (v: string) => void; id?: string; multiline?: boolean; /** Text where [[links]] don't work. */ plain?: boolean; label?: string; placeholder?: string; rows?: number }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
   /** Text not saved yet, or null. */
@@ -87,14 +90,14 @@ export function TextInput({ value, onSave, id, multiline, label, placeholder, ro
       flush()
     }
   }, [flush])
+  const type = (text: string) => {
+    setDraft(text)
+    pending.current = text
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(flush, 700)
+  }
   const props = {
     id, placeholder, 'aria-label': label, value: draft,
-    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setDraft(e.target.value)
-      pending.current = e.target.value
-      clearTimeout(timer.current)
-      timer.current = window.setTimeout(flush, 700)
-    },
     onFocus: () => { focused.current = true },
     onBlur: () => {
       focused.current = false
@@ -102,7 +105,9 @@ export function TextInput({ value, onSave, id, multiline, label, placeholder, ro
       else setDraft(value)
     },
   }
-  return multiline ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />
+  if (multiline && !plain) return <LinkTextarea rows={rows} {...props} onText={type} />
+  const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => type(e.target.value)
+  return multiline ? <textarea rows={rows} {...props} onChange={onChange} /> : <input type="text" {...props} onChange={onChange} />
 }
 
 export function NumberInput({ value, onSave, id, label, min = -999, max = 99999 }: { value: number; onSave: (v: number) => void; id?: string; label?: string; min?: number; max?: number }) {
@@ -140,8 +145,11 @@ export const DmTag = () => (
 )
 
 export function Markdown({ text }: { text: string }) {
-  const notes = visible('notes')
-  const html = useMemo(() => toHtml(text, (t) => notes.find((n) => n.title.toLowerCase() === t)?.id ?? null), [text, notes])
+  const { me, version } = useStore()
+  const dm = me.role === 'dm'
+  // A name nothing else has may be an official monster, which only the DM can open.
+  const official = useOfficial(dm && [...text.matchAll(/\[\[([^\]|]+)/g)].some((m) => !resolve(m[1]))).list
+  const html = useMemo(() => toHtml(text, (to) => resolve(to)?.ref ?? null), [text, version, official])
   return <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
 }
 

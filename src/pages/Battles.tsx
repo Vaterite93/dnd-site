@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { Icon, type IconName } from '../components/Icon'
 import { StatBlock } from '../components/StatBlock'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { PanZoom, type PanZoomHandle, type Point } from '../components/PanZoom'
-import { Avatar, Cropped, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
+import { Avatar, Cropped, DeleteButton, DmTag, Empty, Field, FileButton, IconButton, Markdown, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
 import { useFullscreen } from '../lib/fullscreen'
 import { CENTERED } from '../lib/crop'
 import { gridFromName, saveImage, useImage } from '../lib/images'
@@ -254,6 +255,7 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
   const { me } = useStore()
   const dm = me.role === 'dm'
   const [adding, setAdding] = useState(false)
+  const secret = (dm && get('secrets', b.id)?.body) || ''
   const official = useOfficial(dm).list
   const order = [...tokens].sort(byInitiative)
   const inOrder = order.filter((t) => t.initiative !== null)
@@ -305,6 +307,9 @@ function Turns({ b, tokens, onSelect, onSettings }: { b: Battle; tokens: Token[]
         </div>
       )}
       {adding && <AddToken b={b} tokens={tokens} />}
+      {b.body && <Markdown text={b.body} />}
+      {secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
+      <LinkedFrom page={`battle-${b.id}`} />
     </>
   )
 }
@@ -443,7 +448,9 @@ function Settings({ b, rows, onClose }: { b: Battle; rows: number; onClose: () =
   return (
     <div className="form">
       <div className="panel-head wide"><h2>Battle settings</h2><IconButton icon="close" label="Close" onClick={onClose} /></div>
-      <Field label="Name" wide>{(f) => <TextInput id={f} value={b.name} onSave={(name) => save({ name: name.trim() || 'Battle' })} />}</Field>
+      <Field label="Name" wide>{(f) => <TitleInput id={f} page={`battle-${b.id}`} value={b.name} onSave={(name) => save({ name: name.trim() || 'Battle' })} />}</Field>
+      <Field label="Description" wide>{(f) => <TextInput id={f} multiline rows={5} value={b.body ?? ''} placeholder="Type [[ to link to another page." onSave={(body) => save({ body })} />}</Field>
+      <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={3} value={get('secrets', b.id)?.body ?? ''} onSave={(body) => putSecret(b.id, { body })} />}</Field>
       <div className="field wide"><span className="label">Who can see this map</span><VisibilityToggle value={b.visibility} onChange={(visibility) => save({ visibility })} /></div>
       <label className="check wide"><input type="checkbox" checked={campaign?.activeBattle === b.id} onChange={(e) => update('campaign', 'main', { activeBattle: e.target.checked ? b.id : '' })} /> Show on the front page as the current battle</label>
       <Field label="Squares across">{(f) => <NumberInput id={f} min={2} max={300} value={b.cols} onSave={(cols) => save({ cols })} />}</Field>

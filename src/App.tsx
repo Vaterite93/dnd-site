@@ -32,7 +32,8 @@ export function App() {
   const id = route.id
   // Links between pages say #note-..., also when the page is an NPC, monster or item.
   const kind = route.page === 'note' ? get('notes', id)?.kind : undefined
-  const page = kind === 'npc' || kind === 'monster' || kind === 'item' ? kind : route.page
+  const marker = route.page === 'marker' ? visible('markers').find((m) => m.id === id) : undefined
+  const page = route.page === 'marker' ? 'map' : kind === 'npc' || kind === 'monster' || kind === 'item' ? kind : route.page
   const [dice, setDice] = useState(false)
   const toggleDice = () => setDice((d) => !d)
   const name = get('campaign', 'main')?.name ?? 'Campaign'
@@ -42,7 +43,7 @@ export function App() {
   useEffect(() => { document.querySelector('.nav ul [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [page])
 
   const view = {
-    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, monsters: <Monsters id="" />, monster: <Monsters id={id} />, items: <Items id="" />, item: <Items id={id} />, maps: <Maps id="" />, map: <Maps id={id} />,
+    home: <Home />, notes: <Notes id="" />, note: <Notes id={id} />, npcs: <Npcs id="" />, npc: <Npcs id={id} />, monsters: <Monsters id="" />, monster: <Monsters id={id} />, items: <Items id="" />, item: <Items id={id} />, maps: <Maps id="" />, map: <Maps id={route.page === 'marker' ? marker?.mapId ?? id : id} marker={marker?.id} />,
     characters: <Characters id="" />, character: <Characters id={id} />, battles: <Battles id="" onDice={toggleDice} />, battle: <Battles id={id} onDice={toggleDice} />, campaign: <SettingsPage />,
   }[page] ?? <Home />
   return (

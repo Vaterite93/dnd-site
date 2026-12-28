@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { ImportMonsters } from '../components/ImportMonsters'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { PortraitButtons } from '../components/Portrait'
 import { StatBlock } from '../components/StatBlock'
 import { Avatar, DeleteButton, DmTag, Empty, Field, IconButton, Markdown, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
@@ -127,6 +128,7 @@ function Official({ m, onCopy }: { m: OfficialMonster; onCopy: () => void }) {
         <button type="button" className="btn" onClick={onCopy}><Icon name="edit" size={18} /> Copy and edit</button>
       </header>
       <StatBlock name={m.title} stats={m.stats} hidden />
+      <LinkedFrom page={`monster-${m.id}`} />
       <p className="hint credit">{SRD_CREDIT}</p>
     </div>
   )
@@ -155,10 +157,10 @@ function Monster({ n, startEditing, onCopy }: { n: Note; startEditing: boolean; 
       </header>
       {edit ? (
         <div className="form">
-          <Field label="Name" wide>{(f) => <TextInput id={f} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
+          <Field label="Name" wide>{(f) => <TitleInput id={f} page={`monster-${n.id}`} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
           {stats && <StatsForm id={n.id} s={stats} />}
           {dm && <div className="field wide"><span className="label">Who can see this monster</span><VisibilityToggle value={n.visibility} onChange={(visibility) => save({ visibility })} /><p className="hint">Players see the name, picture and description, never the stat block.</p></div>}
-          <Field label="What the party knows" wide>{(f) => <TextInput id={f} multiline rows={5} value={n.body} placeholder="Looks, rumors, tracks. [[Page title]] links to a note." onSave={(body) => save({ body })} />}</Field>
+          <Field label="What the party knows" wide>{(f) => <TextInput id={f} multiline rows={5} value={n.body} placeholder="Looks, rumors, tracks. Type [[ to link to another page." onSave={(body) => save({ body })} />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={4} value={secret} placeholder="Tactics, treasure, weaknesses" onSave={(body) => putSecret(n.id, { body })} />}</Field>}
           <div className="wide row"><PortraitButtons image={n.portrait ?? ''} crop={n.crop} onSave={save} /><DeleteButton what="monster" onDelete={() => { remove('notes', n.id); go('monsters') }} /></div>
         </div>
@@ -167,6 +169,7 @@ function Monster({ n, startEditing, onCopy }: { n: Note; startEditing: boolean; 
           {n.body && <Markdown text={n.body} />}
           {stats && <StatBlock name={n.title} stats={stats} hidden={n.visibility === 'dm'} />}
           {secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
+          <LinkedFrom page={`monster-${n.id}`} />
           {!dm && !n.body && <p className="hint">Nothing known yet.</p>}
         </>
       )}

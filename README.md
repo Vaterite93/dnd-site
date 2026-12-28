@@ -6,7 +6,8 @@ A website for running a D&D campaign: session notes, world maps with markers, ch
 
 ## What works
 
-- **Notes:** session notes and lore pages in Markdown, subnotes under a main note, `[[Page title]]` links, search, and DM-only pages and sections.
+- **Notes:** session notes and lore pages in Markdown, subnotes under a main note, search, and DM-only pages and sections.
+- **Links:** type `[[` in any text to pick a note, NPC, monster, item, character, map, marker or battle map. Each page lists what links to it. Players only get links to pages they can see.
 - **NPCs:** a page for each person with role, place, attitude, status, portrait and DM-only secrets.
 - **Monsters:** stat blocks with click-to-roll attacks, saves and checks. Players never receive the DM's own stat blocks. 330 official monsters are built in and can be copied and changed. Add one to a battle map and its token gets its size, hit points and picture.
 - **Items:** a builder for magic items, potions and gear, with a button that puts an item on a character sheet.

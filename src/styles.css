@@ -244,7 +244,6 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .npc { max-width: 900px; }
 .npc .back { display: inline-flex; }
 .npc .prose { font-size: 19px; }
-.places-row { margin-top: 20px; }
 .group { margin: 28px 0 14px; }
 .roster.small h2 { font-size: 21px; }
 .credit { margin-top: 24px; font-size: 14px; max-width: 90ch; overflow-wrap: anywhere; }
@@ -269,7 +268,7 @@ main { container-type: inline-size; overflow: auto; height: 100%; position: rela
 .score-grid label { font-size: 16px; }
 .deeds .list-head { margin-bottom: 6px; }
 .deed-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.deed-form > textarea, .hit { grid-column: 1 / -1; }
+.deed-form > .linked, .hit { grid-column: 1 / -1; }
 .hit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .hit label { display: flex; align-items: center; gap: 8px; }
 .hit input { flex: 1 1 200px; width: auto; }
@@ -462,3 +461,19 @@ dialog .form { margin-bottom: 16px; }
 .found input { margin-top: 5px; }
 .found .check > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .found .warn { color: var(--verm-ink); font-size: .92em; }
+
+/* Links between pages */
+.linked { position: relative; width: 100%; display: grid; gap: 6px; justify-items: start; }
+.link-pick { position: absolute; z-index: 5; left: 0; width: min(100%, 420px); max-height: 300px; overflow-y: auto; scroll-margin: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); box-shadow: 0 6px 20px rgb(12 18 48 / .3); }
+.link-pick li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px; cursor: pointer; }
+.link-pick li span { min-width: 0; overflow-wrap: anywhere; }
+.link-pick small { display: block; color: var(--soft); }
+.link-pick li:hover { background: var(--raised); }
+.link-pick li[aria-selected='true'] { background: var(--lapis); color: var(--on-lapis); }
+.link-pick li[aria-selected='true'] small { color: inherit; }
+.link-pick .hint { position: sticky; bottom: 0; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--line); font-size: 15px; }
+.link-pick .hint:empty { display: none; }
+.linked-from { display: grid; gap: 10px; margin-top: 28px; }
+.linked-from h2 { font-size: 20px; }
+.linked-from .btn { max-width: 100%; }
+.panel .linked-from { margin-top: 6px; }
