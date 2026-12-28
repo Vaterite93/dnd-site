@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { DeleteButton, DmTag, Empty, Field, formatDate, Markdown, TextInput, today, VisibilityToggle } from '../components/ui'
 import { newId } from '../lib/rules'
 import { go } from '../lib/router'
@@ -73,7 +74,7 @@ export function Notes({ id }: { id: string }) {
         ) : id ? (
           <Empty title="This page isn't available"><p>It may have been deleted, or it isn't shared with you.</p></Empty>
         ) : (
-          <Empty title="Pick a note to read"><p>Link pages together by writing [[Page title]] in any note.</p></Empty>
+          <Empty title="Pick a note to read"><p>To link to any note, NPC, monster, item, character or map, type [[ while editing and pick it.</p></Empty>
         )}
       </div>
     </div>
@@ -107,7 +108,7 @@ function NoteView({ note, tree, all, onAdd, editing, setEditing }: { note: Note;
       </div>
       {editing ? (
         <div className="form">
-          <Field label="Title" wide>{(f) => <TextInput id={f} value={note.title} onSave={(title) => update('notes', note.id, { title: title.trim() || 'Untitled' })} />}</Field>
+          <Field label="Title" wide>{(f) => <TitleInput id={f} page={`note-${note.id}`} value={note.title} onSave={(title) => update('notes', note.id, { title: title.trim() || 'Untitled' })} />}</Field>
           {note.kind === 'session' && (
             <>
               <Field label="Session number">{(f) => <input id={f} type="number" min={0} value={note.number} onChange={(e) => update('notes', note.id, { number: Number(e.target.value) })} />}</Field>
@@ -121,7 +122,7 @@ function NoteView({ note, tree, all, onAdd, editing, setEditing }: { note: Note;
             </select>
           )}</Field>
           {dm && <div className="field wide"><span className="label">Who can see this page</span><VisibilityToggle value={note.visibility} onChange={(visibility) => update('notes', note.id, { visibility })} />{note.visibility === 'party' && main?.visibility === 'dm' && <p className="hint">The main note is hidden from players, so they see this one at the top level.</p>}</div>}
-          <Field label="Text" wide>{(f) => <TextInput id={f} multiline rows={16} value={note.body} onSave={(body) => update('notes', note.id, { body })} placeholder="Use **bold**, - lists and [[Page title]] links." />}</Field>
+          <Field label="Text" wide>{(f) => <TextInput id={f} multiline rows={16} value={note.body} onSave={(body) => update('notes', note.id, { body })} placeholder="Use **bold** and - lists. Type [[ to link to another page." />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={6} value={secret} onSave={(body) => putSecret(note.id, { body })} />}</Field>}
           <div className="wide"><DeleteButton what="page" onDelete={erase} />{subnotes.length > 0 && <p className="hint">Deleting this page keeps its subnotes.</p>}</div>
         </div>
@@ -132,6 +133,7 @@ function NoteView({ note, tree, all, onAdd, editing, setEditing }: { note: Note;
           {dm && secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
         </>
       )}
+      {!editing && <LinkedFrom page={`note-${note.id}`} />}
       <section className="subnotes" aria-label="Subnotes">
         <div className="list-head"><h2>Subnotes</h2><button type="button" className="btn small" onClick={onAdd}><Icon name="plus" size={16} /> Subnote</button></div>
         {subnotes.length > 0 && <ul className="note-list">{subnotes.map((n) => <li key={n.id}><a href={`#note-${n.id}`}><span>{n.title}</span>{n.visibility === 'dm' && <Icon name="hidden" size={16} />}</a></li>)}</ul>}

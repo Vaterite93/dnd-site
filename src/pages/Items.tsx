@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { PortraitButtons } from '../components/Portrait'
 import { Avatar, DeleteButton, DmTag, Empty, Field, Markdown, NumberInput, TextInput, VisibilityToggle } from '../components/ui'
 import { damageExpr } from '../lib/ddb'
@@ -95,7 +96,7 @@ function Item({ n, startEditing }: { n: Note; startEditing: boolean }) {
       </header>
       {edit ? (
         <div className="form">
-          <Field label="Name" wide>{(f) => <TextInput id={f} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
+          <Field label="Name" wide>{(f) => <TitleInput id={f} page={`item-${n.id}`} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
           <Field label="Type">{(f) => <select id={f} value={i.type} onChange={(e) => set({ type: e.target.value, ...(['Potion', 'Scroll'].includes(e.target.value) && { usedUp: true }) })}>{ITEM_TYPES.map((t) => <option key={t}>{t}</option>)}</select>}</Field>
           <Field label="Rarity">{(f) => <select id={f} value={i.rarity} onChange={(e) => set({ rarity: e.target.value })}><option value="">Not magical</option>{RARITIES.map((r) => <option key={r}>{r}</option>)}</select>}</Field>
           {i.type === 'Weapon' && (
@@ -111,7 +112,7 @@ function Item({ n, startEditing }: { n: Note; startEditing: boolean }) {
           <label className="check wide"><input type="checkbox" checked={i.attunement} onChange={(e) => set({ attunement: e.target.checked })} /> Requires attunement</label>
           <label className="check wide"><input type="checkbox" checked={i.usedUp} onChange={(e) => set({ usedUp: e.target.checked })} /> Used up, like a potion or scroll</label>
           {dm && <div className="field wide"><span className="label">Who can see this item</span><VisibilityToggle value={n.visibility} onChange={(visibility) => save({ visibility })} /></div>}
-          <Field label="Description" wide>{(f) => <TextInput id={f} multiline rows={6} value={n.body} placeholder="What it looks like and what it does" onSave={(body) => save({ body })} />}</Field>
+          <Field label="Description" wide>{(f) => <TextInput id={f} multiline rows={6} value={n.body} placeholder="What it looks like and what it does. Type [[ to link to another page." onSave={(body) => save({ body })} />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={4} value={secret} placeholder="Curses, history, true powers" onSave={(body) => putSecret(n.id, { body })} />}</Field>}
           <div className="wide row"><PortraitButtons what="picture" image={n.portrait ?? ''} crop={n.crop} onSave={save} /><DeleteButton what="item" onDelete={() => { remove('notes', n.id); go('items') }} /></div>
         </div>
@@ -121,6 +122,7 @@ function Item({ n, startEditing }: { n: Note; startEditing: boolean }) {
           {details.length > 0 && <dl className="facts">{details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           {roll && <p className="row"><button type="button" className="roll" aria-label={`Roll ${n.title}`} onClick={() => rollFor(me.name, n.title, roll, false, n.visibility === 'dm')}>{i.roll}</button></p>}
           {secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
+          <LinkedFrom page={`item-${n.id}`} />
         </>
       )}
       <Give n={n} />

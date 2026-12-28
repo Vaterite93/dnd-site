@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { PortraitButtons } from '../components/Portrait'
 import { Avatar, DeleteButton, DmTag, Empty, Field, Markdown, TextInput, VisibilityToggle } from '../components/ui'
 import { newId } from '../lib/rules'
@@ -87,7 +88,6 @@ function Npc({ npc: n, startEditing }: { npc: Note; startEditing: boolean }) {
   const edit = editing && can
   const dm = me.role === 'dm'
   const secret = get('secrets', n.id)?.body ?? ''
-  const markers = visible('markers').filter((m) => m.linkNote === n.id)
   const save = (patch: Partial<Note>) => update('notes', n.id, patch)
   return (
     <div className="page npc">
@@ -104,22 +104,22 @@ function Npc({ npc: n, startEditing }: { npc: Note; startEditing: boolean }) {
       </header>
       {edit ? (
         <div className="form">
-          <Field label="Name">{(f) => <TextInput id={f} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
+          <Field label="Name">{(f) => <TitleInput id={f} page={`npc-${n.id}`} value={n.title} onSave={(title) => save({ title: title.trim() || 'Unnamed' })} />}</Field>
           <Field label="Role">{(f) => <TextInput id={f} value={n.role ?? ''} placeholder="Innkeeper" onSave={(role) => save({ role })} />}</Field>
           <Field label="Species">{(f) => <TextInput id={f} value={n.species ?? ''} onSave={(species) => save({ species })} />}</Field>
           <Field label="Where to find them">{(f) => <TextInput id={f} value={n.place ?? ''} onSave={(place) => save({ place })} />}</Field>
           <Field label="Attitude toward the party">{(f) => <select id={f} value={attitude(n)} onChange={(e) => save({ attitude: e.target.value as Attitude })}>{Object.entries(ATTITUDES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}</Field>
           <Field label="Status">{(f) => <select id={f} value={n.fate ?? 'alive'} onChange={(e) => save({ fate: e.target.value as Fate })}>{Object.entries(FATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}</Field>
           {dm && <div className="field wide"><span className="label">Who can see this NPC</span><VisibilityToggle value={n.visibility} onChange={(visibility) => save({ visibility })} /></div>}
-          <Field label="What the party knows" wide>{(f) => <TextInput id={f} multiline rows={8} value={n.body} placeholder="Looks, voice, what they want. [[Page title]] links to a note or another NPC." onSave={(body) => save({ body })} />}</Field>
+          <Field label="What the party knows" wide>{(f) => <TextInput id={f} multiline rows={8} value={n.body} placeholder="Looks, voice, what they want. Type [[ to link to another page." onSave={(body) => save({ body })} />}</Field>
           {dm && <Field label="DM notes, never shown to players" wide>{(f) => <TextInput id={f} multiline rows={5} value={secret} placeholder="Secrets, true motives, stats" onSave={(body) => putSecret(n.id, { body })} />}</Field>}
           <div className="wide row"><PortraitButtons image={n.portrait ?? ''} crop={n.crop} onSave={save} /><DeleteButton what="NPC" onDelete={() => { remove('notes', n.id); go('npcs') }} /></div>
         </div>
       ) : (
         <>
           {n.body ? <Markdown text={n.body} /> : <p className="hint">Nothing written yet.</p>}
-          {markers.length > 0 && <div className="row places-row">{markers.map((m) => <a key={m.id} className="btn" href={`#map-${m.mapId}`}><Icon name={m.icon} size={18} /> {m.title}</a>)}</div>}
           {dm && secret && <section className="secret"><DmTag /><Markdown text={secret} /></section>}
+          <LinkedFrom page={`npc-${n.id}`} />
         </>
       )}
     </div>

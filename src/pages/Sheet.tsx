@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ModeSwitch } from '../components/DiceTray'
 import { Icon } from '../components/Icon'
+import { LinkedFrom, TitleInput } from '../components/Links'
 import { PortraitButtons } from '../components/Portrait'
 import { Avatar, DeleteButton, Field, IconButton, Markdown, NumberInput, TextInput } from '../components/ui'
 import { damageExpr } from '../lib/ddb'
@@ -44,7 +45,7 @@ export function Sheet({ c }: { c: Character }) {
 
       {edit && (
         <section className="card form cols">
-          <Field label="Name">{(f) => <TextInput id={f} value={c.name} onSave={(name) => save({ name: name.trim() || 'Unnamed' })} />}</Field>
+          <Field label="Name">{(f) => <TitleInput id={f} page={`character-${c.id}`} value={c.name} onSave={(name) => save({ name: name.trim() || 'Unnamed' })} />}</Field>
           <Field label="Species">{(f) => <TextInput id={f} value={c.species} onSave={(species) => save({ species })} />}</Field>
           <Field label="Class">{(f) => <TextInput id={f} value={c.className} onSave={(className) => save({ className })} />}</Field>
           <Field label="Level">{(f) => <NumberInput id={f} min={1} max={20} value={c.level} onSave={(level) => save({ level })} />}</Field>
@@ -117,6 +118,7 @@ export function Sheet({ c }: { c: Character }) {
           </div>
         </section>
       </div>
+      {!edit && <LinkedFrom page={`character-${c.id}`} />}
     </div>
   )
 }
@@ -338,7 +340,7 @@ function Features(p: Part) {
           <div key={f.id} className="edit-feature">
             <TextInput label="Feature name" value={f.name} onSave={(name) => l.change(f.id, { name })} />
             <IconButton icon="trash" label={`Remove ${f.name}`} onClick={() => l.drop(f.id)} />
-            <TextInput label="Description" multiline rows={3} value={f.text} onSave={(text) => l.change(f.id, { text })} />
+            <TextInput label="Description" multiline plain rows={3} value={f.text} onSave={(text) => l.change(f.id, { text })} />
           </div>
         ) : (
           <details key={f.id} open={c.features.length < 5}><summary>{f.name}</summary><p className="pre">{f.text}</p></details>
@@ -346,7 +348,7 @@ function Features(p: Part) {
       )}
       {edit && <button type="button" className="btn small" onClick={() => l.add({ name: 'New feature', text: '' })}><Icon name="plus" size={16} /> Feature</button>}
       <h3>Proficiencies and languages</h3>
-      {edit ? <TextInput label="Proficiencies and languages" multiline value={c.proficiencies} onSave={(proficiencies) => save({ proficiencies })} /> : <p className="pre">{c.proficiencies || 'None listed.'}</p>}
+      {edit ? <TextInput label="Proficiencies and languages" multiline plain value={c.proficiencies} onSave={(proficiencies) => save({ proficiencies })} /> : <p className="pre">{c.proficiencies || 'None listed.'}</p>}
     </>
   )
 }

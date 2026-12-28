@@ -128,6 +128,7 @@ export interface ItemFacts {
 
 export interface WorldMap extends Doc {
   name: string
+  body?: string
   image: string
   width: number
   height: number
@@ -143,12 +144,14 @@ export interface Marker extends Doc {
   icon: MarkerIcon
   title: string
   body: string
+  /** Id of a note, or the address of any other page, such as "battle-abc123". */
   linkNote: string
   linkMap: string
 }
 
 export interface Battle extends Doc {
   name: string
+  body?: string
   image: string
   width: number
   height: number

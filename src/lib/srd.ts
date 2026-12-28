@@ -14,6 +14,9 @@ export const SRD_CREDIT = 'This work includes material from the System Reference
 let loaded: OfficialMonster[] = []
 let loading: Promise<OfficialMonster[]> | undefined
 
+/** The official monsters, when a page has already loaded them. */
+export const officialList = () => loaded
+
 /**
  * The official monsters. They ship with the site rather than sitting in the
  * campaign's database, and load only when `wanted`, because the file is large.

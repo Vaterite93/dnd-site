@@ -146,6 +146,8 @@ export async function start() {
   emit()
 }
 
+/** Goes up with every change, so that things worked out from the data can be kept until then. */
+export const dataVersion = () => state.version
 export const get = <C extends CollectionName>(c: C, id: string): Collections[C] | undefined => state.data[c].get(id)
 
 export function me(): User {
@@ -223,7 +225,7 @@ export function useStore() {
     },
     () => state.version,
   )
-  return { me: me(), persistent: state.persistent, error: state.error, cloud: state.cloud, account: state.data.users.get(state.accountId) }
+  return { version: state.version, me: me(), persistent: state.persistent, error: state.error, cloud: state.cloud, account: state.data.users.get(state.accountId) }
 }
 
 const toDataUrl = (blob: Blob) =>
